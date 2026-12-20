@@ -1,0 +1,237 @@
+/** Shapes of the Identity Platform management API (/api/v1). Kept in sync with the API's DTOs by hand. */
+
+export interface Paged<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface Me {
+  sub: string | null;
+  username: string | null;
+  platformAdmin: boolean;
+  tenants: string[];
+}
+
+export type TenantStatus = 'Active' | 'Suspended' | 'Disabled';
+
+export interface Tenant {
+  id: string;
+  slug: string;
+  displayName: string;
+  status: TenantStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TenantAdmin {
+  userId: string;
+  username: string;
+  email: string | null;
+  enabled: boolean;
+}
+
+export interface RealmSettings {
+  accessTokenLifetimeSeconds: number;
+  idTokenLifetimeSeconds: number;
+  refreshTokenLifetimeSeconds: number;
+  authorizationCodeLifetimeSeconds: number;
+  ssoSessionIdleSeconds: number;
+  ssoSessionMaxSeconds: number;
+  passwordMinLength: number;
+  maxLoginFailures: number;
+  lockoutSeconds: number;
+  registrationAllowed: boolean;
+  verifyEmail: boolean;
+  resetPasswordAllowed: boolean;
+  requireMfa: boolean;
+  mfaRequiredRoles: string[];
+  passkeysEnabled: boolean;
+  [key: string]: unknown;
+}
+
+export interface Realm {
+  id: string;
+  tenantId: string;
+  slug: string;
+  displayName: string;
+  status: 'Active' | 'Suspended';
+  issuer: string;
+  settings: RealmSettings;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface User {
+  id: string;
+  username: string;
+  email: string | null;
+  emailVerified: boolean;
+  firstName: string | null;
+  lastName: string | null;
+  enabled: boolean;
+  attributes: Record<string, string>;
+  hasPassword: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateUser {
+  username: string;
+  email?: string | null;
+  emailVerified?: boolean;
+  firstName?: string | null;
+  lastName?: string | null;
+  attributes?: Record<string, string>;
+  password?: string | null;
+}
+
+export interface UpdateUser {
+  email?: string | null;
+  emailVerified?: boolean;
+  firstName?: string | null;
+  lastName?: string | null;
+}
+
+export type ClientType = 'public' | 'confidential';
+
+export interface Client {
+  id: string;
+  clientId: string;
+  displayName: string;
+  type: ClientType;
+  enabled: boolean;
+  redirectUris: string[];
+  postLogoutRedirectUris: string[];
+  allowedGrantTypes: string[];
+  allowedScopes: string[];
+  allowedOrigins: string[];
+  audiences: string[];
+  userAttributeClaims: string[];
+  userIdClaim: string | null;
+  secretRotatedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClientSettings {
+  displayName?: string;
+  redirectUris?: string[];
+  postLogoutRedirectUris?: string[];
+  allowedGrantTypes?: string[];
+  allowedScopes?: string[];
+  allowedOrigins?: string[];
+  audiences?: string[];
+  userAttributeClaims?: string[];
+  userIdClaim?: string | null;
+}
+
+export interface RegisterClient extends ClientSettings {
+  clientId: string;
+  type: ClientType;
+}
+
+/** The secret is returned only on registration and rotation. */
+export interface ClientWithSecret {
+  client: Client;
+  clientSecret: string | null;
+}
+
+export interface Passkey {
+  id: string;
+  name: string;
+  aaGuid: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+}
+
+export interface Session {
+  id: string;
+  userId: string;
+  authenticatedAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  authenticationMethods: string[];
+  ipAddress: string | null;
+  userAgent: string | null;
+  active: boolean;
+}
+
+export interface SigningKey {
+  keyId: string;
+  algorithm: string;
+  status: 'Active' | 'Passive' | 'Retired';
+  createdAt: string;
+  deactivatedAt: string | null;
+  retiredAt: string | null;
+}
+
+export interface AuditEvent {
+  id: string;
+  occurredAt: string;
+  tenantId: string | null;
+  realmId: string | null;
+  actorType: string;
+  actorId: string;
+  action: string;
+  outcome: string;
+  targetType: string | null;
+  targetId: string | null;
+  correlationId: string | null;
+  details: Record<string, string | null>;
+}
+
+/** User event types a realm webhook can subscribe to (Keycloak names). */
+export const WEBHOOK_EVENT_TYPES = ['SEND_RESET_PASSWORD', 'RESET_PASSWORD', 'UPDATE_PASSWORD'] as const;
+
+export interface Webhook {
+  id: string;
+  name: string;
+  url: string;
+  eventTypes: string[];
+  signatureHeader: string;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface CreateWebhook {
+  name?: string | null;
+  url: string;
+  eventTypes: string[];
+  signatureHeader?: string | null;
+  /** Base64, 32+ bytes. Left out, the API generates one and returns it once. */
+  secret?: string | null;
+}
+
+/** The API returns the signing secret only in this response. */
+export interface CreatedWebhook {
+  webhook: Webhook;
+  secret: string;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  eventId: string;
+  eventType: string;
+  attempts: number;
+  createdAt: string;
+  nextAttemptAt: string | null;
+  deliveredAt: string | null;
+  failedAt: string | null;
+  lastError: string | null;
+}
