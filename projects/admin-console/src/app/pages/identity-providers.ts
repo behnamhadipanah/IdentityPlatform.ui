@@ -5,12 +5,14 @@ import { IdentityProvider, ManagementApi } from '@ip/api-client';
 import { Alert, StatusBadge } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
-import { EMPTY_PROVIDER, ProviderFormValue, providerFormValue, suggestAlias, toProviderInput } from './identity-provider-form';
+import {
+  BROKER_NAME_ID_FORMATS, EMPTY_PROVIDER, formatCertificates, ProviderFormValue, providerFormValue, suggestAlias, toProviderInput,
+} from './identity-provider-form';
 import { RealmStore } from './realm-store';
 
 const URL_PATTERN = /^https?:\/\/\S+$/;
 
-/** External OpenID Connect providers users can sign in with (Keycloak's identity providers). */
+/** External OpenID Connect and SAML 2.0 providers users can sign in with (Keycloak's identity providers). */
 @Component({
   selector: 'ip-identity-providers',
   imports: [ReactiveFormsModule, Alert, StatusBadge],
@@ -19,7 +21,7 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
     <div class="ip-stack">
       <div class="ip-row">
         <p class="ip-muted">
-          Let users sign in with an external OpenID Connect provider. New users are created on their first sign-in and linked to
+          Let users sign in with an external OpenID Connect or SAML 2.0 provider. New users are created on their first sign-in and linked to
           their external account.
         </p>
         <span class="ip-spacer"></span>
@@ -29,6 +31,14 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
       @if (editing() !== null) {
         <form class="ip-card ip-stack" [formGroup]="form" (ngSubmit)="submit()">
           <h2>{{ editing() === '' ? 'New identity provider' : 'Edit ' + editing() }}</h2>
+          <label class="ip-field" style="max-width: 24rem">
+            <span>Protocol</span>
+            <select formControlName="type" (change)="applyType()">
+              <option value="oidc">OpenID Connect</option>
+              <option value="saml">SAML 2.0</option>
+            </select>
+            @if (editing() !== '') { <small>The protocol cannot change.</small> }
+          </label>
           <div class="ip-grid-2">
             <label class="ip-field">
               <span>Display name</span><input formControlName="displayName" (input)="onDisplayName()" placeholder="Corporate SSO" />
@@ -40,6 +50,7 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
             </label>
           </div>
 
+          @if (form.controls.type.value === 'oidc') {
           <div class="ip-row" style="align-items: flex-end">
             <label class="ip-field" style="flex: 1">
               <span>Issuer</span><input formControlName="issuer" type="url" placeholder="https://login.example.com/realms/main" />
@@ -80,6 +91,73 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
               <span>Username claim</span><input formControlName="usernameClaim" />
               <small>Becomes the username of new users (falls back to the email).</small>
             </label>
+          </div>
+          } @else {
+          @if (samlInfo(); as sp) {
+            <div class="ip-stack" style="gap: var(--ip-space-2)">
+              <strong>Give these to the identity provider</strong>
+              @for (item of sp; track item.label) {
+                <div class="ip-row" style="gap: var(--ip-space-1)">
+                  <span class="ip-muted" style="min-width: 12rem">{{ item.label }}</span>
+                  <code style="word-break: break-all">{{ item.value }}</code>
+                  <button type="button" class="ip-btn ip-btn-sm" (click)="copy(item.value)">{{ copied() === item.value ? 'Copied' : 'Copy' }}</button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="ip-muted">
+              After creating the provider, give its SP metadata URL (or entity ID and assertion consumer service URL) to the identity provider.
+            </p>
+          }
+          <div class="ip-row" style="align-items: flex-end">
+            <label class="ip-field" style="flex: 1">
+              <span>IdP metadata URL</span><input formControlName="samlMetadataUrl" type="url" placeholder="https://idp.example.com/saml/metadata" />
+              <small>Optional. When set, signing certificates are refreshed from it if a signature stops verifying (key rollover).</small>
+            </label>
+            <button type="button" class="ip-btn" [disabled]="!form.controls.samlMetadataUrl.value || importing.busy()" (click)="importMetadata()">
+              {{ importing.busy() ? 'Reading…' : 'Import from URL' }}
+            </button>
+          </div>
+          <details>
+            <summary>Paste the metadata XML instead</summary>
+            <div class="ip-stack" style="margin-top: var(--ip-space-2)">
+              <textarea rows="5" [value]="metadataXml()" (input)="metadataXml.set($any($event.target).value)" placeholder="<EntityDescriptor …>"></textarea>
+              <div><button type="button" class="ip-btn" [disabled]="!metadataXml().trim() || importing.busy()" (click)="importMetadata(true)">Import XML</button></div>
+            </div>
+          </details>
+          <ip-alert [message]="importing.error()" />
+          <div class="ip-grid-2">
+            <label class="ip-field"><span>IdP entity ID</span><input formControlName="samlEntityId" /></label>
+            <label class="ip-field"><span>Single sign-on URL</span><input formControlName="samlSingleSignOnUrl" type="url" /><small>HTTP-Redirect binding.</small></label>
+          </div>
+          <label class="ip-field">
+            <span>Signing certificates</span>
+            <textarea formControlName="samlCertificates" rows="6" spellcheck="false" style="font-family: var(--ip-font-mono, monospace); font-size: 0.8rem"></textarea>
+            <small>PEM or base64. Separate several certificates with a blank line; during a key rollover, keep both.</small>
+          </label>
+          <div class="ip-grid-2">
+            <label class="ip-field">
+              <span>NameID format</span>
+              <select formControlName="samlNameIdFormat">
+                @for (f of nameIdFormats; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+              </select>
+            </label>
+            <label class="ip-field">
+              <span>Principal attribute</span><input formControlName="samlPrincipalAttribute" placeholder="NameID" />
+              <small>Attribute that identifies the user. Empty uses the NameID.</small>
+            </label>
+            <label class="ip-field">
+              <span>Username attribute</span><input formControlName="samlUsernameAttribute" placeholder="NameID" />
+              <small>Becomes the username of new users. Empty uses the NameID, then the email.</small>
+            </label>
+            <label class="ip-field"><span>Email attribute</span><input formControlName="samlEmailAttribute" /></label>
+            <label class="ip-field"><span>First name attribute</span><input formControlName="samlFirstNameAttribute" /></label>
+            <label class="ip-field"><span>Last name attribute</span><input formControlName="samlLastNameAttribute" /></label>
+          </div>
+          <label class="ip-check"><input type="checkbox" formControlName="samlWantAssertionsSigned" /> Require signed assertions (a signed response alone is refused)</label>
+          }
+
+          <div class="ip-grid-2">
             <label class="ip-field">
               <span>Profile sync</span>
               <select formControlName="syncMode">
@@ -119,7 +197,7 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
         } @else if (providers.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>Alias</th><th>Issuer</th><th>Callback URL</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th>Name</th><th>Alias</th><th>Issuer / entity ID</th><th>Callback URL</th><th>Status</th><th></th></tr></thead>
               <tbody>
                 @for (p of providers.value(); track p.id) {
                   <tr>
@@ -129,7 +207,10 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
                       @if (p.trustEmail) { <span class="ip-badge">trusts email</span> }
                     </td>
                     <td><code>{{ p.alias }}</code></td>
-                    <td><code style="word-break: break-all">{{ p.oidc.issuer }}</code></td>
+                    <td>
+                      <span class="ip-badge">{{ p.type === 'saml' ? 'SAML' : 'OIDC' }}</span>
+                      <code style="word-break: break-all">{{ p.oidc?.issuer ?? p.saml?.entityId }}</code>
+                    </td>
                     <td>
                       <div class="ip-row" style="gap: var(--ip-space-1); flex-wrap: nowrap">
                         <code style="word-break: break-all">{{ p.redirectUri }}</code>
@@ -149,7 +230,8 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
             </table>
           </div>
           <p class="ip-muted" style="margin-top: var(--ip-space-3)">
-            Register the callback URL as a redirect URI of the client at the external provider.
+            For OpenID Connect, register the callback URL as a redirect URI of the client at the external provider. For SAML, it is
+            the assertion consumer service URL; the SP metadata shown when editing the provider has it too.
           </p>
         }
       </div>
@@ -167,6 +249,11 @@ export class IdentityProvidersPage {
   protected readonly save = new Action();
   protected readonly action = new Action();
   protected readonly discovering = new Action();
+  protected readonly importing = new Action();
+  protected readonly nameIdFormats = BROKER_NAME_ID_FORMATS;
+  protected readonly metadataXml = signal('');
+  /** Service provider details of the SAML provider being edited. */
+  protected readonly samlInfo = signal<{ label: string; value: string }[] | null>(null);
   private aliasTouched = false;
 
   protected readonly form = this.fb.group({
@@ -177,6 +264,7 @@ export class IdentityProvidersPage {
     trustEmail: [EMPTY_PROVIDER.trustEmail],
     syncMode: [EMPTY_PROVIDER.syncMode],
     displayOrder: [EMPTY_PROVIDER.displayOrder],
+    type: [EMPTY_PROVIDER.type],
     issuer: [EMPTY_PROVIDER.issuer, Validators.required],
     authorizationUrl: [EMPTY_PROVIDER.authorizationUrl, [Validators.required, Validators.pattern(URL_PATTERN)]],
     tokenUrl: [EMPTY_PROVIDER.tokenUrl, [Validators.required, Validators.pattern(URL_PATTERN)]],
@@ -187,7 +275,26 @@ export class IdentityProvidersPage {
     clientAuthMethod: [EMPTY_PROVIDER.clientAuthMethod],
     scopes: [EMPTY_PROVIDER.scopes, Validators.required],
     usernameClaim: [EMPTY_PROVIDER.usernameClaim, Validators.required],
+    samlEntityId: [EMPTY_PROVIDER.samlEntityId, [Validators.required, Validators.maxLength(1024)]],
+    samlSingleSignOnUrl: [EMPTY_PROVIDER.samlSingleSignOnUrl, [Validators.required, Validators.pattern(URL_PATTERN)]],
+    samlCertificates: [EMPTY_PROVIDER.samlCertificates, Validators.required],
+    samlMetadataUrl: [EMPTY_PROVIDER.samlMetadataUrl, Validators.pattern(URL_PATTERN)],
+    samlNameIdFormat: [EMPTY_PROVIDER.samlNameIdFormat],
+    samlWantAssertionsSigned: [EMPTY_PROVIDER.samlWantAssertionsSigned],
+    samlPrincipalAttribute: [EMPTY_PROVIDER.samlPrincipalAttribute],
+    samlUsernameAttribute: [EMPTY_PROVIDER.samlUsernameAttribute],
+    samlEmailAttribute: [EMPTY_PROVIDER.samlEmailAttribute],
+    samlFirstNameAttribute: [EMPTY_PROVIDER.samlFirstNameAttribute],
+    samlLastNameAttribute: [EMPTY_PROVIDER.samlLastNameAttribute],
   });
+
+  private static readonly OIDC_CONTROLS = [
+    'issuer', 'authorizationUrl', 'tokenUrl', 'jwksUrl', 'userInfoUrl', 'clientId', 'clientSecret', 'clientAuthMethod', 'scopes', 'usernameClaim',
+  ] as const;
+  private static readonly SAML_CONTROLS = [
+    'samlEntityId', 'samlSingleSignOnUrl', 'samlCertificates', 'samlMetadataUrl', 'samlNameIdFormat', 'samlWantAssertionsSigned',
+    'samlPrincipalAttribute', 'samlUsernameAttribute', 'samlEmailAttribute', 'samlFirstNameAttribute', 'samlLastNameAttribute',
+  ] as const;
 
   protected readonly providers = rxResource({ params: () => this.store.ref(), stream: ({ params }) => this.api.listIdentityProviders(params) });
 
@@ -196,6 +303,9 @@ export class IdentityProvidersPage {
     this.form.controls.clientSecret.setValidators(Validators.required);
     this.form.controls.clientSecret.updateValueAndValidity();
     this.aliasTouched = false;
+    this.samlInfo.set(null);
+    this.form.controls.type.enable();
+    this.applyType();
     this.editing.set('');
   }
 
@@ -204,6 +314,18 @@ export class IdentityProvidersPage {
     this.form.controls.clientSecret.clearValidators();
     this.form.controls.clientSecret.updateValueAndValidity();
     this.aliasTouched = true;
+    const sp = provider.saml;
+    this.samlInfo.set(
+      sp
+        ? [
+            { label: 'SP entity ID', value: sp.serviceProviderEntityId },
+            { label: 'Assertion consumer service', value: provider.redirectUri },
+            { label: 'SP metadata URL', value: sp.serviceProviderMetadataUrl },
+          ]
+        : null,
+    );
+    this.form.controls.type.disable();
+    this.applyType();
     this.editing.set(provider.alias);
   }
 
@@ -223,6 +345,30 @@ export class IdentityProvidersPage {
         userInfoUrl: found.userInfoUrl ?? '',
       }),
     );
+  }
+
+  /** Turns on the controls of the chosen protocol, so only they are validated. */
+  protected applyType(): void {
+    const saml = this.form.controls.type.value === 'saml';
+    for (const name of IdentityProvidersPage.OIDC_CONTROLS) {
+      if (saml) { this.form.controls[name].disable(); } else { this.form.controls[name].enable(); }
+    }
+    for (const name of IdentityProvidersPage.SAML_CONTROLS) {
+      if (saml) { this.form.controls[name].enable(); } else { this.form.controls[name].disable(); }
+    }
+  }
+
+  protected importMetadata(fromXml = false): void {
+    const source = fromXml ? { metadataXml: this.metadataXml() } : { metadataUrl: this.form.controls.samlMetadataUrl.value.trim() };
+    this.importing.run(this.api.importSamlMetadata(this.store.requireRef(), source), (found) => {
+      this.form.patchValue({
+        samlEntityId: found.entityId,
+        samlSingleSignOnUrl: found.singleSignOnUrl,
+        samlCertificates: formatCertificates(found.signingCertificates),
+        samlMetadataUrl: found.metadataUrl ?? this.form.controls.samlMetadataUrl.value,
+      });
+      this.form.markAsDirty();
+    });
   }
 
   protected submit(): void {
@@ -264,6 +410,8 @@ export class IdentityProvidersPage {
   private reset(value: ProviderFormValue): void {
     this.save.reset();
     this.discovering.reset();
+    this.importing.reset();
+    this.metadataXml.set('');
     this.form.reset(value);
   }
 }

@@ -410,8 +410,11 @@ export interface EvaluationResponse {
   results: ResourceDecision[];
 }
 
-// Identity providers (OpenID Connect brokering)
+// Identity providers (OpenID Connect and SAML 2.0 brokering)
 export type SyncMode = 'import' | 'force';
+export type IdentityProviderType = 'oidc' | 'saml';
+/** NameID format a SAML identity provider is asked for. */
+export type BrokerNameIdFormat = 'unspecified' | 'email' | 'persistent' | 'transient';
 export type ClientAuthMethod = 'client_secret_basic' | 'client_secret_post';
 
 export interface OidcProviderSettings {
@@ -432,15 +435,18 @@ export interface IdentityProvider {
   id: string;
   alias: string;
   displayName: string;
-  type: 'oidc';
+  type: IdentityProviderType;
   enabled: boolean;
   hideOnLogin: boolean;
   trustEmail: boolean;
   syncMode: SyncMode;
   displayOrder: number;
-  /** Callback to register at the external provider. */
+  /** Callback to register at the external provider (the assertion consumer service URL for SAML). */
   redirectUri: string;
-  oidc: OidcProviderSettings;
+  /** Set for type oidc. */
+  oidc: OidcProviderSettings | null;
+  /** Set for type saml. */
+  saml?: SamlProviderSettings | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -459,6 +465,44 @@ export interface OidcProviderInput {
   usernameClaim?: string;
 }
 
+export interface SamlProviderSettings {
+  /** Entity ID of the external identity provider (the Issuer of its responses). */
+  entityId: string;
+  singleSignOnUrl: string;
+  /** Base64 DER X.509 certificates that may sign responses. */
+  signingCertificates: string[];
+  /** When set, certificates are refreshed from it when a signature stops verifying (key rollover). */
+  metadataUrl: string | null;
+  metadataRefreshedAt: string | null;
+  nameIdFormat: BrokerNameIdFormat;
+  wantAssertionsSigned: boolean;
+  /** Attribute that identifies the user; null uses the NameID. */
+  principalAttribute: string | null;
+  usernameAttribute: string | null;
+  emailAttribute: string;
+  firstNameAttribute: string;
+  lastNameAttribute: string;
+  /** The realm's entity ID as a service provider. */
+  serviceProviderEntityId: string;
+  /** SP metadata to give the external provider. */
+  serviceProviderMetadataUrl: string;
+}
+
+export interface SamlProviderInput {
+  entityId: string;
+  singleSignOnUrl: string;
+  /** PEM or base64 DER; omit on update to keep the stored certificates. */
+  signingCertificates?: string[];
+  metadataUrl?: string | null;
+  nameIdFormat?: BrokerNameIdFormat;
+  wantAssertionsSigned?: boolean;
+  principalAttribute?: string | null;
+  usernameAttribute?: string | null;
+  emailAttribute?: string | null;
+  firstNameAttribute?: string | null;
+  lastNameAttribute?: string | null;
+}
+
 export interface IdentityProviderInput {
   /** Create only; the alias never changes. */
   alias?: string;
@@ -468,7 +512,10 @@ export interface IdentityProviderInput {
   trustEmail?: boolean;
   syncMode?: SyncMode;
   displayOrder?: number;
-  oidc: OidcProviderInput;
+  /** Create only; defaults to oidc. */
+  type?: IdentityProviderType;
+  oidc?: OidcProviderInput;
+  saml?: SamlProviderInput;
 }
 
 export interface DiscoveredOidcSettings {
@@ -477,6 +524,13 @@ export interface DiscoveredOidcSettings {
   tokenUrl: string;
   jwksUrl: string;
   userInfoUrl: string | null;
+}
+
+export interface DiscoveredSamlSettings {
+  entityId: string;
+  singleSignOnUrl: string;
+  signingCertificates: string[];
+  metadataUrl: string | null;
 }
 
 export interface FederatedIdentity {
