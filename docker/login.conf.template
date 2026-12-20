@@ -1,9 +1,17 @@
 # The login app must share the issuer's origin (SSO and antiforgery cookies, WebAuthn). This container is that
 # origin's front: /login/ is the app, everything else goes to the Identity Platform API, which sends browsers here
 # when it runs with LoginUi__Path=/login.
+# Keep the original scheme when a TLS load balancer sits in front (it sets X-Forwarded-Proto); the API needs it for
+# Secure cookies and HSTS.
+map $http_x_forwarded_proto $ip_forwarded_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
 server {
     listen 8080;
     server_name _;
+    server_tokens off;
     root /usr/share/nginx/html;
 
     resolver ${NGINX_LOCAL_RESOLVERS} valid=30s;
@@ -27,6 +35,6 @@ server {
         proxy_pass $api_upstream;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto $ip_forwarded_proto;
     }
 }
