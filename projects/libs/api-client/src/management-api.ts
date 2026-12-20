@@ -7,7 +7,7 @@ import {
   RegisterClient, Role, Session, SigningKey, Tenant, TenantAdmin, UpdateUser, User, Webhook, CreateWebhook,
   CreatedWebhook, WebhookDelivery, RoleMember, UserRoleMappings, AuthzResource, AuthzResourceInput, AuthzPolicy,
   AuthzPolicyInput, AuthzPermission, AuthzPermissionInput, EvaluationRequest, EvaluationResponse, IdentityProvider,
-  IdentityProviderInput, DiscoveredOidcSettings, FederatedIdentity,
+  IdentityProviderInput, DiscoveredOidcSettings, DiscoveredSamlSettings, FederatedIdentity,
 } from './models';
 
 export interface PageQuery {
@@ -222,6 +222,10 @@ export class ManagementApi {
   }
   discoverIdentityProvider(ref: RealmRef, issuer: string): Observable<DiscoveredOidcSettings> {
     return this.http.post<DiscoveredOidcSettings>(`${this.realm(ref)}/identity-providers/discover`, { issuer });
+  }
+  /** Reads SAML IdP metadata from a URL or from the pasted document. */
+  importSamlMetadata(ref: RealmRef, source: { metadataUrl?: string; metadataXml?: string }): Observable<DiscoveredSamlSettings> {
+    return this.http.post<DiscoveredSamlSettings>(`${this.realm(ref)}/identity-providers/import-saml-metadata`, source);
   }
   federatedIdentities(ref: RealmRef, userId: string): Observable<FederatedIdentity[]> {
     return this.http.get<FederatedIdentity[]>(`${this.realm(ref)}/users/${enc(userId)}/federated-identities`);
