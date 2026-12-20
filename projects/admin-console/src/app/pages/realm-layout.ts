@@ -46,6 +46,7 @@ export class RealmLayout {
     { path: 'roles', label: 'Roles' },
     { path: 'groups', label: 'Groups' },
     { path: 'identity-providers', label: 'Identity providers' },
+    { path: 'provisioning', label: 'Provisioning' },
     { path: 'keys', label: 'Keys' },
     { path: 'webhooks', label: 'Webhooks' },
     { path: 'audit', label: 'Audit' },

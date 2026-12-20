@@ -27,6 +27,7 @@ export const routes: Routes = [
           { path: 'groups', loadComponent: () => import('./pages/groups').then((m) => m.GroupsPage) },
           { path: 'keys', loadComponent: () => import('./pages/keys').then((m) => m.KeysPage) },
           { path: 'identity-providers', loadComponent: () => import('./pages/identity-providers').then((m) => m.IdentityProvidersPage) },
+          { path: 'provisioning', loadComponent: () => import('./pages/provisioning').then((m) => m.ProvisioningPage) },
           { path: 'webhooks', loadComponent: () => import('./pages/webhooks').then((m) => m.WebhooksPage) },
           { path: 'audit', loadComponent: () => import('./pages/audit').then((m) => m.AuditPage) },
         ],

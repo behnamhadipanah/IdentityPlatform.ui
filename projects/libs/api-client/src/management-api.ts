@@ -90,6 +90,10 @@ export class ManagementApi {
   updateUser(ref: RealmRef, userId: string, body: UpdateUser): Observable<User> {
     return this.http.patch<User>(`${this.realm(ref)}/users/${enc(userId)}`, body);
   }
+  /** Deletes the user; their sessions end and their role assignments and external links are removed. */
+  deleteUser(ref: RealmRef, userId: string): Observable<void> {
+    return this.http.delete<void>(`${this.realm(ref)}/users/${enc(userId)}`);
+  }
   setUserEnabled(ref: RealmRef, userId: string, enabled: boolean): Observable<User> {
     return this.http.post<User>(`${this.realm(ref)}/users/${enc(userId)}/${enabled ? 'enable' : 'disable'}`, {});
   }
