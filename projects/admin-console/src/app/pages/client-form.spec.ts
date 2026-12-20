@@ -13,7 +13,7 @@ describe('client settings form', () => {
       allowedOrigins: ['https://app'],
       allowedScopes: ['openid', 'profile'],
       audiences: ['api'],
-      allowedGrantTypes: ['authorization_code'],
+      allowedGrantTypes: ['authorization_code', 'urn:ietf:params:oauth:grant-type:uma-ticket'],
       userAttributeClaims: ['tenant'],
       userIdClaim: null,
     } as unknown as Client;
@@ -26,7 +26,7 @@ describe('client settings form', () => {
       allowedOrigins: ['https://app'],
       allowedScopes: ['openid', 'profile'],
       audiences: ['api'],
-      allowedGrantTypes: ['authorization_code'],
+      allowedGrantTypes: ['authorization_code', 'urn:ietf:params:oauth:grant-type:uma-ticket'],
       userAttributeClaims: ['tenant'],
       userIdClaim: null,
     });

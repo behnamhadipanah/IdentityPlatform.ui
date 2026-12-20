@@ -10,7 +10,8 @@ export class Action {
   /** The API wants a fresh sign-in before it accepts this action. */
   readonly stepUp = signal(false);
 
-  run<T>(request: Observable<T>, onSuccess?: (value: T) => void, successMessage?: string): void {
+  /** Runs the request; `onError` lets the caller undo optimistic UI state (e.g. a checkbox the server refused). */
+  run<T>(request: Observable<T>, onSuccess?: (value: T) => void, successMessage?: string, onError?: (error: unknown) => void): void {
     this.busy.set(true);
     this.error.set(null);
     this.success.set(null);
@@ -25,6 +26,7 @@ export class Action {
         this.busy.set(false);
         this.stepUp.set(isStepUpRequired(error));
         this.error.set(errorMessage(error));
+        onError?.(error);
       },
     });
   }

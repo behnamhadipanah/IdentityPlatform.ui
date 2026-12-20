@@ -5,7 +5,8 @@ import { RUNTIME_CONFIG } from '@ip/shared';
 import {
   AuditEvent, Client, Passkey, ClientSettings, ClientWithSecret, CreateUser, Group, Me, Paged, Realm, RealmSettings,
   RegisterClient, Role, Session, SigningKey, Tenant, TenantAdmin, UpdateUser, User, Webhook, CreateWebhook,
-  CreatedWebhook, WebhookDelivery,
+  CreatedWebhook, WebhookDelivery, RoleMember, UserRoleMappings, AuthzResource, AuthzResourceInput, AuthzPolicy,
+  AuthzPolicyInput, AuthzPermission, AuthzPermissionInput, EvaluationRequest, EvaluationResponse,
 } from './models';
 
 export interface PageQuery {
@@ -140,11 +141,29 @@ export class ManagementApi {
   }
 
   // Roles
-  listRoles(ref: RealmRef, query: PageQuery = {}): Observable<Paged<Role>> {
+  /** Realm roles, or the roles of one client when `clientId` is given. */
+  listRoles(ref: RealmRef, query: PageQuery & { clientId?: string } = {}): Observable<Paged<Role>> {
     return this.http.get<Paged<Role>>(`${this.realm(ref)}/roles`, { params: toParams({ pageSize: 100, ...query }) });
   }
-  createRole(ref: RealmRef, body: { name: string; description?: string | null }): Observable<Role> {
+  createRole(ref: RealmRef, body: { name: string; description?: string | null; clientId?: string | null }): Observable<Role> {
     return this.http.post<Role>(`${this.realm(ref)}/roles`, body);
+  }
+  roleMembers(ref: RealmRef, roleId: string): Observable<RoleMember[]> {
+    return this.http.get<RoleMember[]>(`${this.realm(ref)}/roles/${enc(roleId)}/members`);
+  }
+  roleComposites(ref: RealmRef, roleId: string): Observable<Role[]> {
+    return this.http.get<Role[]>(`${this.realm(ref)}/roles/${enc(roleId)}/composites`);
+  }
+  setRoleComposite(ref: RealmRef, roleId: string, childRoleId: string, included: boolean): Observable<void> {
+    const url = `${this.realm(ref)}/roles/${enc(roleId)}/composites/${enc(childRoleId)}`;
+    return included ? this.http.put<void>(url, null) : this.http.delete<void>(url);
+  }
+  assignRoleToGroup(ref: RealmRef, roleId: string, groupId: string, assigned: boolean): Observable<void> {
+    const url = `${this.realm(ref)}/roles/${enc(roleId)}/groups/${enc(groupId)}`;
+    return assigned ? this.http.put<void>(url, null) : this.http.delete<void>(url);
+  }
+  userRoleMappings(ref: RealmRef, userId: string): Observable<UserRoleMappings> {
+    return this.http.get<UserRoleMappings>(`${this.realm(ref)}/users/${enc(userId)}/role-mappings`);
   }
   deleteRole(ref: RealmRef, roleId: string): Observable<void> {
     return this.http.delete<void>(`${this.realm(ref)}/roles/${enc(roleId)}`);
@@ -201,12 +220,57 @@ export class ManagementApi {
     return this.http.get<WebhookDelivery[]>(`${this.realm(ref)}/webhooks/${enc(webhookId)}/deliveries`);
   }
 
+  // Authorization services (resource server = a confidential client, by clientId)
+  listResources(ref: RealmRef, clientId: string): Observable<Paged<AuthzResource>> {
+    return this.http.get<Paged<AuthzResource>>(this.authz(ref, clientId, 'resources'), { params: toParams({ pageSize: 100 }) });
+  }
+  createResource(ref: RealmRef, clientId: string, body: AuthzResourceInput): Observable<AuthzResource> {
+    return this.http.post<AuthzResource>(this.authz(ref, clientId, 'resources'), body);
+  }
+  updateResource(ref: RealmRef, clientId: string, id: string, body: AuthzResourceInput): Observable<AuthzResource> {
+    return this.http.put<AuthzResource>(this.authz(ref, clientId, `resources/${enc(id)}`), body);
+  }
+  deleteResource(ref: RealmRef, clientId: string, id: string): Observable<void> {
+    return this.http.delete<void>(this.authz(ref, clientId, `resources/${enc(id)}`));
+  }
+  listPolicies(ref: RealmRef, clientId: string): Observable<AuthzPolicy[]> {
+    return this.http.get<AuthzPolicy[]>(this.authz(ref, clientId, 'policies'));
+  }
+  createPolicy(ref: RealmRef, clientId: string, body: AuthzPolicyInput): Observable<AuthzPolicy> {
+    return this.http.post<AuthzPolicy>(this.authz(ref, clientId, 'policies'), body);
+  }
+  updatePolicy(ref: RealmRef, clientId: string, id: string, body: AuthzPolicyInput): Observable<AuthzPolicy> {
+    return this.http.put<AuthzPolicy>(this.authz(ref, clientId, `policies/${enc(id)}`), body);
+  }
+  deletePolicy(ref: RealmRef, clientId: string, id: string): Observable<void> {
+    return this.http.delete<void>(this.authz(ref, clientId, `policies/${enc(id)}`));
+  }
+  listPermissions(ref: RealmRef, clientId: string): Observable<AuthzPermission[]> {
+    return this.http.get<AuthzPermission[]>(this.authz(ref, clientId, 'permissions'));
+  }
+  createPermission(ref: RealmRef, clientId: string, body: AuthzPermissionInput): Observable<AuthzPermission> {
+    return this.http.post<AuthzPermission>(this.authz(ref, clientId, 'permissions'), body);
+  }
+  updatePermission(ref: RealmRef, clientId: string, id: string, body: AuthzPermissionInput): Observable<AuthzPermission> {
+    return this.http.put<AuthzPermission>(this.authz(ref, clientId, `permissions/${enc(id)}`), body);
+  }
+  deletePermission(ref: RealmRef, clientId: string, id: string): Observable<void> {
+    return this.http.delete<void>(this.authz(ref, clientId, `permissions/${enc(id)}`));
+  }
+  evaluate(ref: RealmRef, clientId: string, body: EvaluationRequest): Observable<EvaluationResponse> {
+    return this.http.post<EvaluationResponse>(this.authz(ref, clientId, 'evaluate'), body);
+  }
+
   // Audit
   realmAudit(ref: RealmRef, query: PageQuery & { action?: string } = {}): Observable<Paged<AuditEvent>> {
     return this.http.get<Paged<AuditEvent>>(`${this.realm(ref)}/audit-events`, { params: toParams(query) });
   }
   platformAudit(query: PageQuery & { action?: string } = {}): Observable<Paged<AuditEvent>> {
     return this.http.get<Paged<AuditEvent>>(`${this.base}/platform/audit-events`, { params: toParams(query) });
+  }
+
+  private authz(ref: RealmRef, clientId: string, path: string): string {
+    return `${this.realm(ref)}/clients/${enc(clientId)}/authz/${path}`;
   }
 
   private realm(ref: RealmRef): string {

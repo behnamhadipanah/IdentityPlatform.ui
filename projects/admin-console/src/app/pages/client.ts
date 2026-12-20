@@ -11,10 +11,11 @@ import { ClientSettingsFields } from './client-settings-fields';
 import { clientSettingsForm, fillClientSettings, toClientSettings } from './client-form';
 import { RealmStore } from './realm-store';
 import { SecretNotice } from './secret-notice';
+import { NamedItem, NamedItems } from './named-items';
 
 @Component({
   selector: 'ip-client',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, StatusBadge, ClientSettingsFields, SecretNotice],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, StatusBadge, ClientSettingsFields, SecretNotice, NamedItems],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p style="margin-bottom: var(--ip-space-3)"><a routerLink="..">← All clients</a></p>
@@ -29,6 +30,7 @@ import { SecretNotice } from './secret-notice';
           <span class="ip-badge">{{ c.type }}</span>
           <span class="ip-spacer"></span>
           @if (c.type === 'confidential') {
+            <a class="ip-btn" routerLink="authorization">Authorization</a>
             <button type="button" class="ip-btn" [disabled]="actions.busy()" (click)="rotate()">Rotate secret</button>
           }
           @if (c.enabled) {
@@ -57,6 +59,18 @@ import { SecretNotice } from './secret-notice';
           <ip-alert kind="success" [message]="saving.success()" />
           <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">Save</button></div>
         </form>
+        <section class="ip-stack">
+          <h2>Client roles</h2>
+          <p class="ip-muted" style="margin: 0">Tokens carry them as <code>resource_access.{{ c.clientId }}.roles</code>. To include one in a realm role, open that role on the Roles tab.</p>
+          <ip-named-items
+            noun="Client role"
+            [items]="clientRoles.hasValue() ? clientRoles.value().items : []"
+            [busy]="roleActions.busy()"
+            [error]="roleActions.error()"
+            (create)="createRole($event)"
+            (remove)="removeRole($event)"
+          />
+        </section>
       </div>
     } @else {
       <p class="ip-muted">Loading…</p>
@@ -80,6 +94,14 @@ export class ClientPage {
       return ref ? { ref, id: this.clientId() } : undefined;
     },
     stream: ({ params }) => this.api.getClient(params.ref, params.id),
+  });
+  protected readonly roleActions = new Action();
+  protected readonly clientRoles = rxResource({
+    params: () => {
+      const ref = this.store.ref();
+      return ref && this.client.hasValue() ? { ref, clientId: this.client.value().clientId } : undefined;
+    },
+    stream: ({ params }) => this.api.listRoles(params.ref, { clientId: params.clientId }),
   });
   protected readonly confidential = computed(() => this.client.hasValue() && this.client.value().type === 'confidential');
 
@@ -107,6 +129,18 @@ export class ClientPage {
       this.rotated.set(result);
       this.client.set(result.client);
     });
+  }
+
+  protected createRole(body: { name: string; description: string | null }): void {
+    const clientId = this.client.value()?.clientId;
+    this.roleActions.run(this.api.createRole(this.store.requireRef(), { ...body, clientId }), () => this.clientRoles.reload());
+  }
+
+  protected removeRole(role: NamedItem): void {
+    if (!confirm(`Delete client role ${role.name}?`)) {
+      return;
+    }
+    this.roleActions.run(this.api.deleteRole(this.store.requireRef(), role.id), () => this.clientRoles.reload());
   }
 
   protected describe(error: unknown): string {

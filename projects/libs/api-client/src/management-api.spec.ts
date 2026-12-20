@@ -44,6 +44,26 @@ describe('ManagementApi', () => {
     expect(http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/roles/role/users/user').request.method).toBe('DELETE');
   });
 
+  it('lists client roles and links composites and groups', () => {
+    api.listRoles(ref, { clientId: 'billing' }).subscribe();
+    const list = http.expectOne((r) => r.url === 'https://id.example/api/v1/tenants/t1/realms/r1/roles');
+    expect(list.request.params.get('clientId')).toBe('billing');
+    list.flush({ items: [], page: 1, pageSize: 100, totalCount: 0 });
+
+    api.setRoleComposite(ref, 'parent', 'child', true).subscribe();
+    expect(http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/roles/parent/composites/child').request.method).toBe('PUT');
+    api.assignRoleToGroup(ref, 'role', 'group', false).subscribe();
+    expect(http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/roles/role/groups/group').request.method).toBe('DELETE');
+  });
+
+  it('addresses authorization services by resource server client id', () => {
+    api.evaluate(ref, 'docs api', { userId: 'u1' }).subscribe();
+    const req = http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/clients/docs%20api/authz/evaluate');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ userId: 'u1' });
+    req.flush({ granted: false, results: [] });
+  });
+
   it('manages tenant administrators', () => {
     api.addTenantAdmin('t1', 'u1').subscribe();
     expect(http.expectOne('https://id.example/api/v1/platform/tenants/t1/admins/u1').request.method).toBe('PUT');
