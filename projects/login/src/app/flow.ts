@@ -1,0 +1,319 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import { errorMessage } from '@ip/shared';
+import { FlowContext, LoginApi, LoginPage, LoginStep, PasskeyPrompt, readContext, safeLocation } from './login-api';
+import { passkeysSupported, runPasskeyCeremony } from './passkeys';
+
+/** Window navigation, behind a seam so tests can watch it. */
+export const navigation = { assign: (url: string) => window.location.assign(url) };
+
+/**
+ * One page of the hosted login (sign-in, two-step, registration, forgot/reset password). It asks the realm for the
+ * current step, shows it, posts the user's answer and shows the next step until the server sends the browser on.
+ */
+@Component({
+  selector: 'ip-flow',
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="ip-card ip-stack ip-login-card">
+      @if (realmName(); as name) {
+        <p class="ip-muted ip-login-realm">{{ name }}</p>
+      }
+      @if (fatal(); as message) {
+        <h1>Cannot sign in</h1>
+        <div class="ip-alert danger" role="alert">{{ message }}</div>
+      } @else if (step(); as s) {
+        @switch (s.step) {
+          @case ('login') {
+            <h1>Sign in</h1>
+            <form class="ip-stack" [formGroup]="loginForm" (ngSubmit)="submitLogin()">
+              <label class="ip-field"><span>Username or email</span><input name="username" formControlName="username" autocomplete="username webauthn" autofocus /></label>
+              <label class="ip-field"><span>Password</span><input name="password" formControlName="password" type="password" autocomplete="current-password" /></label>
+              @if (s.error) {
+                <div class="ip-alert danger" role="alert">{{ s.error }}</div>
+              }
+              <button type="submit" class="ip-btn ip-btn-primary" [disabled]="loginForm.invalid || busy()">Sign in</button>
+            </form>
+            @if (s.passkey && passkeys) {
+              <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey)">{{ s.passkey.label }}</button>
+            }
+            <ng-container *ngTemplateOutlet="passkeyError" />
+            <div class="ip-row ip-login-links">
+              @if (s.resetPasswordAllowed) {
+                <a routerLink="/forgot-password" queryParamsHandling="preserve">Forgot password?</a>
+              }
+              <span class="ip-spacer"></span>
+              @if (s.registrationAllowed) {
+                <a routerLink="/register" queryParamsHandling="preserve">Create an account</a>
+              }
+            </div>
+          }
+          @case ('otp') {
+            <h1>Two-step verification</h1>
+            @if (s.otp) {
+              <p class="ip-muted">Enter the 6-digit code from your authenticator app.</p>
+              <form class="ip-stack" [formGroup]="otpForm" (ngSubmit)="submitOtp(s.loginTicket)">
+                <label class="ip-field"><span>Code</span><input name="otp" formControlName="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus /></label>
+                @if (s.error) {
+                  <div class="ip-alert danger" role="alert">{{ s.error }}</div>
+                }
+                <button type="submit" class="ip-btn ip-btn-primary" [disabled]="otpForm.invalid || busy()">Verify</button>
+              </form>
+            } @else if (s.error) {
+              <div class="ip-alert danger" role="alert">{{ s.error }}</div>
+            }
+            @if (s.passkey && passkeys) {
+              <button type="button" class="ip-btn" [class.ip-btn-primary]="!s.otp" [disabled]="busy()" (click)="usePasskey(s.passkey, s.loginTicket)">{{ s.passkey.label }}</button>
+            }
+            <ng-container *ngTemplateOutlet="passkeyError" />
+          }
+          @case ('otp-setup') {
+            <h1>Set up two-step verification</h1>
+            <p class="ip-muted">Scan this code with an authenticator app, then enter the 6-digit code it shows.</p>
+            <img class="ip-login-qr" [src]="s.qrCode" alt="QR code for your authenticator app" width="180" height="180" />
+            <p class="ip-muted">Can't scan? Enter this key: <code class="ip-login-secret">{{ grouped(s.secret) }}</code></p>
+            <form class="ip-stack" [formGroup]="otpForm" (ngSubmit)="submitOtp(s.loginTicket)">
+              <label class="ip-field"><span>Code</span><input name="otp" formControlName="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" /></label>
+              @if (s.error) {
+                <div class="ip-alert danger" role="alert">{{ s.error }}</div>
+              }
+              <button type="submit" class="ip-btn ip-btn-primary" [disabled]="otpForm.invalid || busy()">Turn on and continue</button>
+            </form>
+            @if (s.passkey && passkeys) {
+              <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey, s.loginTicket)">{{ s.passkey.label }}</button>
+            }
+            <ng-container *ngTemplateOutlet="passkeyError" />
+          }
+          @case ('register') {
+            <h1>Create an account</h1>
+            <form class="ip-stack" [formGroup]="registerForm" (ngSubmit)="submitRegister()">
+              <label class="ip-field"><span>Email</span><input formControlName="email" type="email" autocomplete="email" /></label>
+              <label class="ip-field"><span>Username</span><input formControlName="username" autocomplete="username" /></label>
+              <div class="ip-grid-2">
+                <label class="ip-field"><span>First name</span><input formControlName="firstName" autocomplete="given-name" /></label>
+                <label class="ip-field"><span>Last name</span><input formControlName="lastName" autocomplete="family-name" /></label>
+              </div>
+              <label class="ip-field">
+                <span>Password</span><input formControlName="password" type="password" autocomplete="new-password" />
+                <small>At least {{ s.passwordMinLength }} characters.</small>
+              </label>
+              <label class="ip-field"><span>Confirm password</span><input formControlName="confirmPassword" type="password" autocomplete="new-password" /></label>
+              @if (s.error) {
+                <div class="ip-alert danger" role="alert">{{ s.error }}</div>
+              }
+              <button type="submit" class="ip-btn ip-btn-primary" [disabled]="registerForm.invalid || busy()">Create account</button>
+            </form>
+            <a routerLink="/" queryParamsHandling="preserve">Already have an account? Sign in</a>
+          }
+          @case ('forgot-password') {
+            <h1>Forgot your password?</h1>
+            <p class="ip-muted">Enter your username or email. If an account matches, we'll email it a link to choose a new password.</p>
+            <form class="ip-stack" [formGroup]="forgotForm" (ngSubmit)="submitForgot()">
+              <label class="ip-field"><span>Username or email</span><input formControlName="username" autocomplete="username" autofocus /></label>
+              <button type="submit" class="ip-btn ip-btn-primary" [disabled]="forgotForm.invalid || busy()">Send link</button>
+            </form>
+            <a routerLink="/" queryParamsHandling="preserve">Back to sign in</a>
+          }
+          @case ('reset-password') {
+            <h1>Choose a new password</h1>
+            <form class="ip-stack" [formGroup]="resetForm" (ngSubmit)="submitReset(s.token)">
+              <label class="ip-field">
+                <span>New password</span><input formControlName="password" type="password" autocomplete="new-password" autofocus />
+                <small>At least {{ s.passwordMinLength }} characters.</small>
+              </label>
+              <label class="ip-field"><span>Confirm new password</span><input formControlName="confirmPassword" type="password" autocomplete="new-password" /></label>
+              @if (s.error) {
+                <div class="ip-alert danger" role="alert">{{ s.error }}</div>
+              }
+              <button type="submit" class="ip-btn ip-btn-primary" [disabled]="resetForm.invalid || busy()">Change password</button>
+            </form>
+          }
+          @case ('message') {
+            <h1>{{ s.title }}</h1>
+            <p>{{ s.message }}</p>
+            @if (s.link) {
+              <button type="button" class="ip-btn ip-btn-primary" (click)="follow(s.link.url)">{{ s.link.text }}</button>
+            }
+          }
+          @case ('redirect') {
+            <p class="ip-muted">Continuing…</p>
+          }
+        }
+      } @else {
+        <p class="ip-muted">Loading…</p>
+      }
+    </section>
+
+    <ng-template #passkeyError>
+      @if (passkeyFailed()) {
+        <div class="ip-alert warning" role="status">The passkey was not used. Try again, or use another way to sign in.</div>
+      }
+    </ng-template>
+  `,
+  styles: `
+    .ip-login-card { width: min(400px, 100%); }
+    .ip-login-realm { margin: 0; font-weight: 600; letter-spacing: 0.02em; }
+    .ip-login-links { font-size: 13px; }
+    .ip-login-qr { align-self: center; background: #fff; border-radius: var(--ip-radius-sm); padding: var(--ip-space-2); }
+    .ip-login-secret { user-select: all; word-break: break-all; }
+  `,
+})
+export class FlowPage implements OnInit {
+  private readonly api = inject(LoginApi);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder).nonNullable;
+
+  /** From the route's data. */
+  readonly page = input<LoginPage>('auth');
+
+  protected readonly passkeys = passkeysSupported();
+  protected readonly step = signal<LoginStep | null>(null);
+  protected readonly fatal = signal<string | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly passkeyFailed = signal(false);
+  protected readonly realmName = computed(() => this.step()?.realm?.name ?? null);
+  private context: FlowContext | null = null;
+
+  protected readonly loginForm = this.fb.group({ username: ['', Validators.required], password: ['', Validators.required] });
+  protected readonly otpForm = this.fb.group({ otp: ['', [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]] });
+  protected readonly forgotForm = this.fb.group({ username: ['', Validators.required] });
+  protected readonly registerForm = this.fb.group({
+    email: ['', [Validators.required, Validators.email]],
+    username: ['', Validators.required],
+    firstName: [''],
+    lastName: [''],
+    password: ['', Validators.required],
+    confirmPassword: ['', Validators.required],
+  });
+  protected readonly resetForm = this.fb.group({ password: ['', Validators.required], confirmPassword: ['', Validators.required] });
+
+  ngOnInit(): void {
+    const url = this.router.parseUrl(this.router.url);
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(url.queryParams)) {
+      query.set(key, String(value));
+    }
+    this.context = readContext(query, this.page());
+    if (!this.context) {
+      this.fatal.set('This sign-in link is incomplete. Go back to the application and try again.');
+      return;
+    }
+    this.run(this.api.start(this.page(), this.context));
+  }
+
+  protected submitLogin(): void {
+    const v = this.loginForm.getRawValue();
+    this.post('auth', { username: v.username.trim(), password: v.password });
+  }
+
+  protected submitOtp(loginTicket: string): void {
+    this.post('auth', { login_ticket: loginTicket, otp: this.otpForm.getRawValue().otp.trim() });
+  }
+
+  protected submitRegister(): void {
+    const v = this.registerForm.getRawValue();
+    this.post('register', {
+      email: v.email.trim(), username: v.username.trim(), firstName: v.firstName.trim(), lastName: v.lastName.trim(),
+      password: v.password, confirmPassword: v.confirmPassword,
+    });
+  }
+
+  protected submitForgot(): void {
+    this.post('forgot-password', { username: this.forgotForm.getRawValue().username.trim() });
+  }
+
+  protected submitReset(token: string): void {
+    const v = this.resetForm.getRawValue();
+    this.post('reset-password', { token, password: v.password, confirmPassword: v.confirmPassword });
+  }
+
+  protected async usePasskey(prompt: PasskeyPrompt, loginTicket?: string): Promise<void> {
+    this.passkeyFailed.set(false);
+    let response: string;
+    try {
+      response = await runPasskeyCeremony(prompt);
+    } catch {
+      this.passkeyFailed.set(true);
+      return;
+    }
+    const fields: Record<string, string> = { passkey_state: prompt.state, passkey_response: response };
+    if (loginTicket) {
+      fields['login_ticket'] = loginTicket;
+    }
+    this.post('auth', fields);
+  }
+
+  /** Links in messages point at the platform's pages (which send the browser back here) or the application. */
+  protected follow(url: string): void {
+    const target = safeLocation(url);
+    if (target) {
+      navigation.assign(target);
+    }
+  }
+
+  protected grouped(secret: string): string {
+    return secret.replace(/(.{4})/g, '$1 ').trim();
+  }
+
+  private post(page: LoginPage, fields: Record<string, string>): void {
+    if (!this.context) {
+      return;
+    }
+    const antiforgery = this.step()?.antiforgery;
+    // The reset page posts only the token and the passwords, not the OAuth parameters.
+    const context = page === 'reset-password' ? { ...this.context, params: {} } : this.context;
+    this.run(this.api.submit(page, context, antiforgery, fields));
+  }
+
+  private run(request: Observable<LoginStep>): void {
+    this.busy.set(true);
+    this.passkeyFailed.set(false);
+    request.subscribe({
+      next: (next) => {
+        this.busy.set(false);
+        if (next.step === 'redirect') {
+          const target = safeLocation(next.location);
+          if (!target) {
+            this.fatal.set('The sign-in could not continue.');
+            return;
+          }
+          this.step.set(next);
+          navigation.assign(target);
+          return;
+        }
+        this.prepare(next);
+        this.step.set(next);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.fatal.set(errorMessage(error));
+      },
+    });
+  }
+
+  /** Keeps what the user typed where the server echoes it back, and clears secrets between steps. */
+  private prepare(next: LoginStep): void {
+    switch (next.step) {
+      case 'login':
+        this.loginForm.reset({ username: next.username ?? this.loginForm.getRawValue().username, password: '' });
+        break;
+      case 'otp':
+      case 'otp-setup':
+        this.otpForm.reset();
+        break;
+      case 'register':
+        this.registerForm.reset({
+          email: next.values.email ?? '', username: next.values.username ?? '', firstName: next.values.firstName ?? '',
+          lastName: next.values.lastName ?? '', password: '', confirmPassword: '',
+        });
+        break;
+      case 'reset-password':
+        this.resetForm.reset();
+        break;
+    }
+  }
+}
