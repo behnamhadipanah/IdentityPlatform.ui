@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { errorMessage } from '@ip/shared';
-import { FlowContext, LoginApi, LoginPage, LoginStep, PasskeyPrompt, readContext, safeLocation } from './login-api';
+import { FlowContext, IdentityProviderLink, LoginApi, LoginPage, LoginStep, PasskeyPrompt, readContext, safeLocation } from './login-api';
 import { passkeysSupported, runPasskeyCeremony } from './passkeys';
 
 /** Window navigation, behind a seam so tests can watch it. */
@@ -30,6 +30,9 @@ export const navigation = { assign: (url: string) => window.location.assign(url)
         @switch (s.step) {
           @case ('login') {
             <h1>Sign in</h1>
+            @if (s.pendingLink; as link) {
+              <div class="ip-alert info" role="status">{{ link.message }}</div>
+            }
             <form class="ip-stack" [formGroup]="loginForm" (ngSubmit)="submitLogin()">
               <label class="ip-field"><span>Username or email</span><input name="username" formControlName="username" autocomplete="username webauthn" autofocus /></label>
               <label class="ip-field"><span>Password</span><input name="password" formControlName="password" type="password" autocomplete="current-password" /></label>
@@ -42,6 +45,14 @@ export const navigation = { assign: (url: string) => window.location.assign(url)
               <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey)">{{ s.passkey.label }}</button>
             }
             <ng-container *ngTemplateOutlet="passkeyError" />
+            @if (providerLinks(s.identityProviders); as providers) {
+              @if (providers.length) {
+                <p class="ip-muted ip-login-or">Or sign in with</p>
+                @for (p of providers; track p.alias) {
+                  <a class="ip-btn" [href]="p.loginUrl">{{ p.displayName }}</a>
+                }
+              }
+            }
             <div class="ip-row ip-login-links">
               @if (s.resetPasswordAllowed) {
                 <a routerLink="/forgot-password" queryParamsHandling="preserve">Forgot password?</a>
@@ -158,6 +169,8 @@ export const navigation = { assign: (url: string) => window.location.assign(url)
     .ip-login-card { width: min(400px, 100%); }
     .ip-login-realm { margin: 0; font-weight: 600; letter-spacing: 0.02em; }
     .ip-login-links { font-size: 13px; }
+    .ip-login-or { text-align: center; font-size: 13px; margin: 0; }
+    a.ip-btn { justify-content: center; text-align: center; }
     .ip-login-qr { align-self: center; background: #fff; border-radius: var(--ip-radius-sm); padding: var(--ip-space-2); }
     .ip-login-secret { user-select: all; word-break: break-all; }
   `,
@@ -174,6 +187,11 @@ export class FlowPage implements OnInit {
   protected readonly step = signal<LoginStep | null>(null);
   protected readonly fatal = signal<string | null>(null);
   protected readonly busy = signal(false);
+
+  /** Provider buttons, keeping only same-origin paths (the broker lives under the issuer). */
+  protected providerLinks(providers: IdentityProviderLink[] | undefined): IdentityProviderLink[] {
+    return (providers ?? []).filter((p) => p.loginUrl.startsWith('/') && !p.loginUrl.startsWith('//'));
+  }
   protected readonly passkeyFailed = signal(false);
   protected readonly realmName = computed(() => this.step()?.realm?.name ?? null);
   private context: FlowContext | null = null;

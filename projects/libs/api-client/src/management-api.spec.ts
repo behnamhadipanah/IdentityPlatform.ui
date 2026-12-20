@@ -85,4 +85,16 @@ describe('ManagementApi', () => {
     api.webhookDeliveries(ref, 'w1').subscribe();
     http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/webhooks/w1/deliveries').flush([]);
   });
+
+  it('manages identity providers by alias and discovers their endpoints', () => {
+    api.updateIdentityProvider(ref, 'corp', { displayName: 'Corp', oidc: { issuer: 'i', authorizationUrl: 'a', tokenUrl: 't', jwksUrl: 'k', clientId: 'c' } }).subscribe();
+    expect(http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/identity-providers/corp').request.method).toBe('PUT');
+
+    api.discoverIdentityProvider(ref, 'https://idp.example').subscribe();
+    const discover = http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/identity-providers/discover');
+    expect(discover.request.body).toEqual({ issuer: 'https://idp.example' });
+
+    api.removeFederatedIdentity(ref, 'u1', 'corp').subscribe();
+    expect(http.expectOne('https://id.example/api/v1/tenants/t1/realms/r1/users/u1/federated-identities/corp').request.method).toBe('DELETE');
+  });
 });

@@ -26,6 +26,20 @@ export interface PasskeyPrompt {
   options: Record<string, unknown>;
 }
 
+/** An external identity provider offered on the sign-in step; loginUrl is a same-origin path. */
+export interface IdentityProviderLink {
+  alias: string;
+  displayName: string;
+  loginUrl: string;
+}
+
+/** An external account waiting to be linked once the user signs in to the existing account. */
+export interface PendingLink {
+  provider: string;
+  email: string | null;
+  message: string;
+}
+
 interface StepBase {
   realm?: { name: string; issuer: string };
   antiforgery?: { field: string; token: string };
@@ -33,7 +47,8 @@ interface StepBase {
 
 export type LoginStep = StepBase &
   (
-    | { step: 'login'; username: string | null; error: string | null; registrationAllowed: boolean; resetPasswordAllowed: boolean; passkey: PasskeyPrompt | null }
+    | { step: 'login'; username: string | null; error: string | null; registrationAllowed: boolean; resetPasswordAllowed: boolean; passkey: PasskeyPrompt | null;
+        identityProviders?: IdentityProviderLink[]; pendingLink?: PendingLink | null }
     | { step: 'otp'; loginTicket: string; error: string | null; otp: boolean; passkey: PasskeyPrompt | null }
     | { step: 'otp-setup'; loginTicket: string; error: string | null; secret: string; otpauthUri: string; qrCode: string; passkey: PasskeyPrompt | null }
     | { step: 'register'; error: string | null; passwordMinLength: number; values: { username: string | null; email: string | null; firstName: string | null; lastName: string | null } }

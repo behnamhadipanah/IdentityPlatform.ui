@@ -12,7 +12,7 @@ function matchingPasswords(group: AbstractControl): ValidationErrors | null {
   return value.newPassword && value.confirm && value.newPassword !== value.confirm ? { mismatch: true } : null;
 }
 
-/** Password, two-step verification and passkeys. */
+/** Password, two-step verification, passkeys and linked accounts. */
 @Component({
   selector: 'ip-security',
   imports: [DatePipe, ReactiveFormsModule, Alert, PageHeader, ActionError],
@@ -110,6 +110,33 @@ function matchingPasswords(group: AbstractControl): ValidationErrors | null {
           <ip-action-error [action]="passkeys" />
         </section>
       }
+
+      @if (linkedAccounts.hasValue() && linkedAccounts.value().length) {
+        <section class="ip-card ip-stack">
+          <h2>Linked accounts</h2>
+          <p class="ip-muted">Accounts at other providers you can sign in with. To link one, choose it on the sign-in page and confirm with this account.</p>
+          <div class="ip-table-wrap">
+            <table class="ip-table">
+              <thead><tr><th>Provider</th><th>Account</th><th>Linked</th><th></th></tr></thead>
+              <tbody>
+                @for (account of linkedAccounts.value(); track account.alias) {
+                  <tr>
+                    <td>{{ account.displayName }}</td>
+                    <td>{{ account.linked ? (account.username ?? 'Linked') : 'Not linked' }}</td>
+                    <td>{{ account.linkedAt ? (account.linkedAt | date: 'mediumDate') : '' }}</td>
+                    <td class="ip-actions">
+                      @if (account.linked) {
+                        <button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="links.busy()" (click)="unlink(account.alias, account.displayName)">Unlink</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <ip-action-error [action]="links" />
+        </section>
+      }
     </div>
   `,
 })
@@ -121,6 +148,8 @@ export class SecurityPage {
   protected readonly passkeys = new Action();
   protected readonly setup = signal<OtpSetup | null>(null);
   protected readonly credentials = rxResource({ stream: () => this.api.credentials() });
+  protected readonly linkedAccounts = rxResource({ stream: () => this.api.linkedAccounts() });
+  protected readonly links = new Action();
 
   private readonly fb = inject(FormBuilder).nonNullable;
   protected readonly otpForm = this.fb.group({ code: ['', [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]] });
@@ -172,6 +201,13 @@ export class SecurityPage {
       return;
     }
     this.passkeys.run(this.api.removePasskey(id), () => this.credentials.reload());
+  }
+
+  protected unlink(alias: string, name: string): void {
+    if (!confirm(`Unlink your ${name} account? You can no longer sign in with it.`)) {
+      return;
+    }
+    this.links.run(this.api.unlinkAccount(alias), () => this.linkedAccounts.reload());
   }
 
   /** Shows the key in groups of four so it is easier to type. */

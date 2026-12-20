@@ -6,7 +6,8 @@ import {
   AuditEvent, Client, Passkey, ClientSettings, ClientWithSecret, CreateUser, Group, Me, Paged, Realm, RealmSettings,
   RegisterClient, Role, Session, SigningKey, Tenant, TenantAdmin, UpdateUser, User, Webhook, CreateWebhook,
   CreatedWebhook, WebhookDelivery, RoleMember, UserRoleMappings, AuthzResource, AuthzResourceInput, AuthzPolicy,
-  AuthzPolicyInput, AuthzPermission, AuthzPermissionInput, EvaluationRequest, EvaluationResponse,
+  AuthzPolicyInput, AuthzPermission, AuthzPermissionInput, EvaluationRequest, EvaluationResponse, IdentityProvider,
+  IdentityProviderInput, DiscoveredOidcSettings, FederatedIdentity,
 } from './models';
 
 export interface PageQuery {
@@ -201,6 +202,32 @@ export class ManagementApi {
   }
   retireKey(ref: RealmRef, keyId: string): Observable<void> {
     return this.http.post<void>(`${this.realm(ref)}/keys/${enc(keyId)}/retire`, {});
+  }
+
+  // Identity providers
+  listIdentityProviders(ref: RealmRef): Observable<IdentityProvider[]> {
+    return this.http.get<IdentityProvider[]>(`${this.realm(ref)}/identity-providers`);
+  }
+  getIdentityProvider(ref: RealmRef, alias: string): Observable<IdentityProvider> {
+    return this.http.get<IdentityProvider>(`${this.realm(ref)}/identity-providers/${enc(alias)}`);
+  }
+  createIdentityProvider(ref: RealmRef, body: IdentityProviderInput): Observable<IdentityProvider> {
+    return this.http.post<IdentityProvider>(`${this.realm(ref)}/identity-providers`, body);
+  }
+  updateIdentityProvider(ref: RealmRef, alias: string, body: IdentityProviderInput): Observable<IdentityProvider> {
+    return this.http.put<IdentityProvider>(`${this.realm(ref)}/identity-providers/${enc(alias)}`, body);
+  }
+  deleteIdentityProvider(ref: RealmRef, alias: string): Observable<void> {
+    return this.http.delete<void>(`${this.realm(ref)}/identity-providers/${enc(alias)}`);
+  }
+  discoverIdentityProvider(ref: RealmRef, issuer: string): Observable<DiscoveredOidcSettings> {
+    return this.http.post<DiscoveredOidcSettings>(`${this.realm(ref)}/identity-providers/discover`, { issuer });
+  }
+  federatedIdentities(ref: RealmRef, userId: string): Observable<FederatedIdentity[]> {
+    return this.http.get<FederatedIdentity[]>(`${this.realm(ref)}/users/${enc(userId)}/federated-identities`);
+  }
+  removeFederatedIdentity(ref: RealmRef, userId: string, alias: string): Observable<void> {
+    return this.http.delete<void>(`${this.realm(ref)}/users/${enc(userId)}/federated-identities/${enc(alias)}`);
   }
 
   // Webhooks

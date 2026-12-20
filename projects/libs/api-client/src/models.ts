@@ -390,3 +390,80 @@ export interface EvaluationResponse {
   granted: boolean;
   results: ResourceDecision[];
 }
+
+// Identity providers (OpenID Connect brokering)
+export type SyncMode = 'import' | 'force';
+export type ClientAuthMethod = 'client_secret_basic' | 'client_secret_post';
+
+export interface OidcProviderSettings {
+  issuer: string;
+  authorizationUrl: string;
+  tokenUrl: string;
+  jwksUrl: string;
+  userInfoUrl: string | null;
+  clientId: string;
+  clientAuthMethod: ClientAuthMethod;
+  scopes: string;
+  usernameClaim: string;
+  /** The secret itself is never returned. */
+  hasClientSecret: boolean;
+}
+
+export interface IdentityProvider {
+  id: string;
+  alias: string;
+  displayName: string;
+  type: 'oidc';
+  enabled: boolean;
+  hideOnLogin: boolean;
+  trustEmail: boolean;
+  syncMode: SyncMode;
+  displayOrder: number;
+  /** Callback to register at the external provider. */
+  redirectUri: string;
+  oidc: OidcProviderSettings;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OidcProviderInput {
+  issuer: string;
+  authorizationUrl: string;
+  tokenUrl: string;
+  jwksUrl: string;
+  userInfoUrl?: string | null;
+  clientId: string;
+  /** Required on create; omit on update to keep the stored secret. */
+  clientSecret?: string | null;
+  clientAuthMethod?: ClientAuthMethod;
+  scopes?: string;
+  usernameClaim?: string;
+}
+
+export interface IdentityProviderInput {
+  /** Create only; the alias never changes. */
+  alias?: string;
+  displayName: string;
+  enabled?: boolean;
+  hideOnLogin?: boolean;
+  trustEmail?: boolean;
+  syncMode?: SyncMode;
+  displayOrder?: number;
+  oidc: OidcProviderInput;
+}
+
+export interface DiscoveredOidcSettings {
+  issuer: string;
+  authorizationUrl: string;
+  tokenUrl: string;
+  jwksUrl: string;
+  userInfoUrl: string | null;
+}
+
+export interface FederatedIdentity {
+  alias: string;
+  displayName: string | null;
+  subject: string;
+  username: string | null;
+  createdAt: string;
+}

@@ -68,6 +68,26 @@ describe('FlowPage', () => {
     expect((root.querySelector('input[name=username]') as HTMLInputElement).value).toBe('dana');
   });
 
+  it('offers identity providers as same-origin links and shows a pending link', async () => {
+    const fixture = await render('/?tenant=acme&realm=main&client_id=spa');
+    http.expectOne((r) => r.url === `${base}/auth`).flush({
+      ...login,
+      username: 'bob@corp.test',
+      identityProviders: [
+        { alias: 'corp', displayName: 'Corp SSO', loginUrl: '/tenants/acme/realms/main/broker/corp/login?client_id=spa' },
+        { alias: 'evil', displayName: 'Evil', loginUrl: 'https://evil.example/login' },
+      ],
+      pendingLink: { provider: 'Google', email: 'bob@corp.test', message: 'Sign in to it once to link your Google account.' },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const links = [...root.querySelectorAll('a.ip-btn')] as HTMLAnchorElement[];
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['Corp SSO']);
+    expect(links[0].getAttribute('href')).toBe('/tenants/acme/realms/main/broker/corp/login?client_id=spa');
+    expect(root.textContent).toContain('link your Google account');
+  });
+
   it('explains an incomplete link instead of calling the server', async () => {
     const fixture = await render('/?client_id=spa');
     http.expectNone(() => true);
