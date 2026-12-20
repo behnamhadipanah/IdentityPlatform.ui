@@ -65,6 +65,17 @@ export class AuthService {
     return this.manager.signinRedirect({ state: { returnUrl: safeReturnUrl(returnUrl) } satisfies LoginState });
   }
 
+  /** Signs the user in again (prompt=login), for changes the API only accepts after a recent sign-in. */
+  reauthenticate(returnUrl = window.location.pathname + window.location.search): Promise<void> {
+    return this.manager.signinRedirect({ prompt: 'login', state: { returnUrl: safeReturnUrl(returnUrl) } satisfies LoginState });
+  }
+
+  /** Seconds since the user last entered credentials (auth_time), or null when unknown. */
+  secondsSinceSignIn(now = Date.now()): number | null {
+    const authTime = this.userState()?.profile.auth_time;
+    return typeof authTime === 'number' ? Math.max(0, Math.floor(now / 1000) - authTime) : null;
+  }
+
   async logout(): Promise<void> {
     const user = this.userState();
     await this.manager.removeUser();
