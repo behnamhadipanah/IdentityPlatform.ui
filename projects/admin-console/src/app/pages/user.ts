@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input } f
 import { rxResource } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { ManagementApi, Role, User } from '@ip/api-client';
 import { Alert, StatusBadge } from '@ip/design-system';
@@ -32,6 +32,7 @@ import { allRoles, roleLabel } from './role';
           } @else {
             <button type="button" class="ip-btn" [disabled]="account.busy()" (click)="setEnabled(true)">Enable</button>
           }
+          <button type="button" class="ip-btn ip-btn-danger" [disabled]="account.busy()" (click)="remove(u.username)">Delete</button>
         </header>
         <ip-alert [message]="account.error()" />
         <ip-alert kind="success" [message]="account.success()" />
@@ -192,6 +193,8 @@ export class UserPage {
   private readonly api = inject(ManagementApi);
   private readonly store = inject(RealmStore);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   protected readonly account = new Action();
   protected readonly profileSave = new Action();
   protected readonly passwordSave = new Action();
@@ -241,6 +244,13 @@ export class UserPage {
 
   protected setEnabled(enabled: boolean): void {
     this.account.run(this.api.setUserEnabled(this.store.requireRef(), this.userId(), enabled), (u) => this.user.set(u));
+  }
+
+  protected remove(username: string): void {
+    if (!confirm(`Delete ${username}? Their sessions end and their roles, credentials and external links are removed. This cannot be undone.`)) {
+      return;
+    }
+    this.account.run(this.api.deleteUser(this.store.requireRef(), this.userId()), () => void this.router.navigate(['..'], { relativeTo: this.route }));
   }
 
   protected unlock(): void {
