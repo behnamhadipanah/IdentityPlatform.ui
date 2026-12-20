@@ -148,6 +148,7 @@ code, .ip-mono { font-family: var(--ip-font-mono); font-size: 12.5px; }
   &.danger { background: var(--ip-danger-bg); color: var(--ip-danger); border-color: color-mix(in srgb, var(--ip-danger) 30%, transparent); }
   &.success { background: var(--ip-success-bg); color: var(--ip-success); border-color: color-mix(in srgb, var(--ip-success) 30%, transparent); }
   &.warning { background: var(--ip-warning-bg); color: var(--ip-warning); border-color: color-mix(in srgb, var(--ip-warning) 30%, transparent); }
+  &.info { background: color-mix(in srgb, var(--ip-primary) 8%, transparent); color: var(--ip-text); border-color: color-mix(in srgb, var(--ip-primary) 30%, transparent); }
 }
 
 .ip-tabs { display: flex; gap: var(--ip-space-1); border-bottom: 1px solid var(--ip-border); margin-bottom: var(--ip-space-4); overflow-x: auto; }

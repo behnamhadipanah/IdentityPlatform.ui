@@ -11,7 +11,7 @@ describe('SecurityPage', () => {
   let http: HttpTestingController;
   const reauthenticate = vi.fn();
 
-  async function render() {
+  async function render(linked: object[] = []) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -24,6 +24,7 @@ describe('SecurityPage', () => {
     const fixture = TestBed.createComponent(SecurityPage);
     TestBed.tick();
     http.expectOne(`${issuer}/account/credentials`).flush({ otp: { configured: false }, passkeysEnabled: true, passkeys: [], recentSignInSeconds: 300 });
+    http.expectOne(`${issuer}/account/linked-accounts`).flush(linked);
     await fixture.whenStable();
     return fixture;
   }
@@ -54,6 +55,19 @@ describe('SecurityPage', () => {
     http.expectOne(`${issuer}/account/credentials`).flush({ otp: { configured: true }, passkeysEnabled: true, passkeys: [], recentSignInSeconds: 300 });
     await fixture.whenStable();
     expect(root.textContent).toContain('Two-step verification is on.');
+  });
+
+  it('lists linked accounts and unlinks one', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const fixture = await render([
+      { alias: 'corp', displayName: 'Corp SSO', linked: true, username: 'dana@corp', linkedAt: '2026-12-20T10:00:00Z' },
+      { alias: 'google', displayName: 'Google', linked: false, username: null, linkedAt: null },
+    ]);
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('dana@corp');
+    expect(root.textContent).toContain('Not linked');
+    button(root, 'Unlink').click();
+    expect(http.expectOne(`${issuer}/account/linked-accounts/corp`).request.method).toBe('DELETE');
   });
 
   it('offers a fresh sign-in when the API asks for one', async () => {

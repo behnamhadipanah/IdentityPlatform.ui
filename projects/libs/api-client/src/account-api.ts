@@ -55,6 +55,15 @@ export interface OtpSetup {
   expiresIn: number;
 }
 
+export interface LinkedAccount {
+  alias: string;
+  displayName: string;
+  linked: boolean;
+  /** The username at the provider, when linked. */
+  username: string | null;
+  linkedAt: string | null;
+}
+
 /** Typed client for the realm's account API ({issuer}/account), used by the Account Console. */
 @Injectable({ providedIn: 'root' })
 export class AccountApi {
@@ -95,5 +104,12 @@ export class AccountApi {
   }
   removePasskey(passkeyId: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/credentials/passkeys/${encodeURIComponent(passkeyId)}`);
+  }
+
+  linkedAccounts(): Observable<LinkedAccount[]> {
+    return this.http.get<LinkedAccount[]>(`${this.base}/linked-accounts`);
+  }
+  unlinkAccount(alias: string): Observable<void> {
+    return this.http.delete<void>(`${this.base}/linked-accounts/${encodeURIComponent(alias)}`);
   }
 }

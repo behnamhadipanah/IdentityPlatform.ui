@@ -155,6 +155,31 @@ import { allRoles, roleLabel } from './role';
           <ip-alert [message]="credentialSave.error()" />
           <ip-alert kind="success" [message]="credentialSave.success()" />
         </section>
+
+        <section class="ip-card">
+          <h2>Identity provider links</h2>
+          @if (links.hasValue()) {
+            <div class="ip-table-wrap">
+              <table class="ip-table">
+                <thead><tr><th>Provider</th><th>External user</th><th>Subject</th><th>Linked</th><th></th></tr></thead>
+                <tbody>
+                  @for (l of links.value(); track l.alias) {
+                    <tr>
+                      <td>{{ l.displayName ?? l.alias }}</td>
+                      <td>{{ l.username ?? '' }}</td>
+                      <td><code style="word-break: break-all">{{ l.subject }}</code></td>
+                      <td>{{ l.createdAt | date: 'short' }}</td>
+                      <td class="ip-actions"><button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="linkSave.busy()" (click)="removeLink(l.alias)">Unlink</button></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="5" class="ip-muted">Not linked to any identity provider.</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <ip-alert [message]="linkSave.error()" />
+        </section>
       </div>
     } @else {
       <p class="ip-muted">Loading…</p>
@@ -201,6 +226,8 @@ export class UserPage {
       ),
   });
   protected readonly sessions = rxResource({ params: this.params, stream: ({ params }) => this.api.userSessions(params.ref, params.userId) });
+  protected readonly links = rxResource({ params: this.params, stream: ({ params }) => this.api.federatedIdentities(params.ref, params.userId) });
+  protected readonly linkSave = new Action();
   protected readonly passkeys = rxResource({ params: this.params, stream: ({ params }) => this.api.listPasskeys(params.ref, params.userId) });
   protected readonly activeSessions = computed(() => (this.sessions.hasValue() ? this.sessions.value().some((s) => s.active) : false));
 
@@ -262,6 +289,13 @@ export class UserPage {
       return;
     }
     this.credentialSave.run(this.api.removeOtp(this.store.requireRef(), this.userId()), undefined, 'Authenticator removed.');
+  }
+
+  protected removeLink(alias: string): void {
+    if (!confirm(`Unlink ${alias}? The next sign-in with it is treated as a first sign-in.`)) {
+      return;
+    }
+    this.linkSave.run(this.api.removeFederatedIdentity(this.store.requireRef(), this.userId(), alias), () => this.links.reload());
   }
 
   protected removePasskey(passkeyId: string): void {
