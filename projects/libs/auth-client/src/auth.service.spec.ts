@@ -1,5 +1,5 @@
 import { decodeJwtPayload, safeReturnUrl } from './auth.service';
-import { isApiRequest } from './auth.interceptor';
+import { isAccountRequest, isApiRequest } from './auth.interceptor';
 
 describe('safeReturnUrl', () => {
   it('keeps same-app paths', () => {
@@ -42,5 +42,16 @@ describe('isApiRequest', () => {
     expect(isApiRequest('https://id.example.com/api/v1/me', base)).toBe(true);
     expect(isApiRequest('https://id.example.com.evil.net/api', base)).toBe(false);
     expect(isApiRequest('https://cdn.example.com/x', base)).toBe(false);
+  });
+});
+
+describe('isAccountRequest', () => {
+  const issuer = 'https://id.example.com/tenants/acme/realms/main';
+  it('matches the realm account API only', () => {
+    expect(isAccountRequest(issuer + '/account', issuer)).toBe(true);
+    expect(isAccountRequest(issuer + '/account/sessions', issuer)).toBe(true);
+    expect(isAccountRequest(issuer + '/accounting', issuer)).toBe(false);
+    expect(isAccountRequest('https://id.example.com/tenants/acme/realms/other/account', issuer)).toBe(false);
+    expect(isAccountRequest(issuer + '/protocol/openid-connect/userinfo', issuer)).toBe(false);
   });
 });

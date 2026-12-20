@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { errorMessage } from './errors';
+import { errorMessage, isStepUpRequired } from './errors';
 
 describe('errorMessage', () => {
   it('prefers the problem details detail, then title', () => {
@@ -21,5 +21,15 @@ describe('errorMessage', () => {
   it('falls back for other values', () => {
     expect(errorMessage(new Error('boom'))).toBe('boom');
     expect(errorMessage('x')).toBe('Something went wrong.');
+  });
+});
+
+describe('isStepUpRequired', () => {
+  it('recognises the RFC 9470 error in the body', () => {
+    const stepUp = new HttpErrorResponse({ status: 401, error: { error: 'insufficient_user_authentication', max_age: 300 } });
+    expect(isStepUpRequired(stepUp)).toBe(true);
+    expect(errorMessage(stepUp)).toBe('For your security, sign in again to make this change.');
+    expect(isStepUpRequired(new HttpErrorResponse({ status: 401, error: { error: 'invalid_token' } }))).toBe(false);
+    expect(isStepUpRequired(new HttpErrorResponse({ status: 403, error: { error: 'insufficient_user_authentication' } }))).toBe(false);
   });
 });

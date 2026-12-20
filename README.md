@@ -6,14 +6,14 @@ workspace with three independent apps and four shared libraries, as laid out in 
 | App | Port (dev) | Signs in to | What it does |
 | --- | --- | --- | --- |
 | `admin-console` | 4200 | platform realm, client `admin-console` | Tenants, tenant admins, realms and their settings, users (sessions, authenticator, passkeys), clients, roles, groups, signing keys, webhooks, audit |
-| `account-console` | 4201 | any realm, client `account-console` | The signed-in user's own profile and current sign-in |
+| `account-console` | 4201 | any realm, client `account-console` (audience `account`) | Personal info, password, two-step verification (authenticator app), passkeys, devices/sessions |
 | `login` | 4202 | — | Placeholder for the themeable sign-in app (see [Status](#status)) |
 
 | Library | Import | Contents |
 | --- | --- | --- |
-| `projects/libs/shared` | `@ip/shared` | Runtime config (`config.json`), API error messages |
-| `projects/libs/auth-client` | `@ip/auth-client` | OIDC authorization code + PKCE via `oidc-client-ts`, route guard, bearer interceptor that only targets the API |
-| `projects/libs/api-client` | `@ip/api-client` | Typed client and models for the management API (`/api/v1`) |
+| `projects/libs/shared` | `@ip/shared` | Runtime config (`config.json`), API error messages, step-up detection, `Action` (busy/error/success state) |
+| `projects/libs/auth-client` | `@ip/auth-client` | OIDC authorization code + PKCE via `oidc-client-ts`, route guard, bearer interceptor that only targets the management and account APIs |
+| `projects/libs/api-client` | `@ip/api-client` | Typed clients for the management API (`/api/v1`) and the realm account API (`{issuer}/account`) |
 | `projects/libs/design-system` | `@ip/design-system` | Design tokens (light/dark), base styles, alert, page header, paginator, status badge |
 
 No secret is ever part of a bundle: the consoles are public clients and use authorization code with PKCE (S256), as the
@@ -21,12 +21,16 @@ API requires for every client. Tokens live in `sessionStorage` and are renewed w
 
 ## Running locally
 
-1. Start the API (see its README) with the Admin Console client registered. With `dotnet run` that is:
+1. Start the API (see its README) with the console clients registered. Its `docker-compose.yml` already does this; with
+   `dotnet run` set:
 
    ```bash
    export Bootstrap__AdminConsoleRedirectUris__0=http://localhost:4200/callback \
           Bootstrap__AdminConsolePostLogoutRedirectUris__0=http://localhost:4200/ \
-          Bootstrap__AdminConsoleOrigins__0=http://localhost:4200
+          Bootstrap__AdminConsoleOrigins__0=http://localhost:4200 \
+          Bootstrap__AccountConsoleRedirectUris__0=http://localhost:4201/callback \
+          Bootstrap__AccountConsolePostLogoutRedirectUris__0=http://localhost:4201/ \
+          Bootstrap__AccountConsoleOrigins__0=http://localhost:4201
    ```
 
    Use `http://localhost:8080` (not `127.0.0.1`) as `IdentityPlatform__PublicBaseUrl`: passkeys are refused on IP addresses.
@@ -82,8 +86,10 @@ docker run -p 4200:8080 \
 
 - **Admin Console**: complete against the current management API, including tenant admins (`/api/v1/me` decides
   which navigation a tenant admin sees).
-- **Account Console**: shows the profile from the realm's userinfo endpoint. Changing password, sessions, two-step
-  verification and passkeys need account self-service endpoints in the API (next PR there). The API also needs to
-  register an `account-console` client.
+- **Account Console**: uses the realm's account API (`{issuer}/account`, IdentityPlatform PR #9). Authenticator and
+  passkey changes need a sign-in from the last 5 minutes; when the API asks for one, the page offers "Sign in again"
+  (`prompt=login`) and comes back to the same place. Passkeys are added during sign-in, because WebAuthn only accepts
+  the platform's own origin. For a realm other than the platform realm, register a public client `account-console`
+  with audience `account` in that realm and point `config.json`'s `issuer` at it.
 - **Login**: the API renders sign-in, registration, password reset, two-step and passkey pages itself today. This app
   takes them over once the API exposes a JSON login flow it can drive.
