@@ -1,0 +1,56 @@
+// Design tokens as CSS custom properties so apps can theme at runtime (light + dark).
+:root {
+  --ip-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Vazirmatn', sans-serif;
+  --ip-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --ip-bg: #f6f7f9;
+  --ip-surface: #ffffff;
+  --ip-surface-muted: #f0f2f5;
+  --ip-border: #dde1e7;
+  --ip-text: #1b1f24;
+  --ip-text-muted: #5b6573;
+  --ip-primary: #2457c5;
+  --ip-primary-hover: #1d47a3;
+  --ip-primary-contrast: #ffffff;
+  --ip-danger: #b42318;
+  --ip-danger-bg: #fef3f2;
+  --ip-success: #067647;
+  --ip-success-bg: #ecfdf3;
+  --ip-warning: #b54708;
+  --ip-warning-bg: #fffaeb;
+  --ip-focus: #2457c5;
+
+  --ip-radius: 8px;
+  --ip-radius-sm: 6px;
+  --ip-space-1: 4px;
+  --ip-space-2: 8px;
+  --ip-space-3: 12px;
+  --ip-space-4: 16px;
+  --ip-space-5: 24px;
+  --ip-space-6: 32px;
+  --ip-shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
+  --ip-sidebar-width: 248px;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ip-bg: #0f1216;
+    --ip-surface: #171b21;
+    --ip-surface-muted: #1e232b;
+    --ip-border: #2c333d;
+    --ip-text: #e6e9ee;
+    --ip-text-muted: #9aa4b2;
+    --ip-primary: #6b9bff;
+    --ip-primary-hover: #8cb2ff;
+    --ip-primary-contrast: #0b1020;
+    --ip-danger: #ff8a80;
+    --ip-danger-bg: #3a1815;
+    --ip-success: #6fdba5;
+    --ip-success-bg: #11291e;
+    --ip-warning: #ffc266;
+    --ip-warning-bg: #33240d;
+    --ip-focus: #8cb2ff;
+  }
+}

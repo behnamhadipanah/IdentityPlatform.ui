@@ -1,0 +1,53 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@ip/auth-client": ["./projects/libs/auth-client/src/index.ts"],
+      "@ip/api-client": ["./projects/libs/api-client/src/index.ts"],
+      "@ip/design-system": ["./projects/libs/design-system/src/index.ts"],
+      "@ip/shared": ["./projects/libs/shared/src/index.ts"]
+    },
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./projects/admin-console/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/admin-console/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/account-console/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/account-console/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/login/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/login/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/libs/tsconfig.spec.json"
+    }
+  ]
+}
