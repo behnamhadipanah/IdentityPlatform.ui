@@ -5,9 +5,9 @@ workspace with three independent apps and four shared libraries, as laid out in 
 
 | App | Port (dev) | Signs in to | What it does |
 | --- | --- | --- | --- |
-| `admin-console` | 4200 | platform realm, client `admin-console` | Tenants, tenant admins, realms and their settings, users (sessions, authenticator, passkeys, direct and effective roles), clients (client roles, authorization services: resources, policies, permissions, evaluate), realm roles (composites, group assignment), groups, identity providers (OpenID Connect brokering, user links), signing keys, webhooks, audit |
+| `admin-console` | 4200 | platform realm, client `admin-console` | Tenants, tenant admins, realms and their settings, users (sessions, authenticator, passkeys, direct and effective roles), OpenID Connect and SAML clients (client roles, authorization services: resources, policies, permissions, evaluate), realm roles (composites, group assignment), groups, identity providers (OpenID Connect brokering, user links), signing keys, webhooks, audit |
 | `account-console` | 4201 | any realm, client `account-console` (audience `account`) | Personal info, password, two-step verification (authenticator app), passkeys, linked accounts, devices/sessions |
-| `login` | served by the API at `/login/` | — | Sign-in (with identity provider buttons and account linking), two-step verification (code, set-up with QR, passkeys), sign-up, forgot and reset password |
+| `login` | served by the API at `/login/` | — | Sign-in (with identity provider buttons and account linking), two-step verification (code, set-up with QR, passkeys), sign-up, forgot and reset password, and the SAML POST back to service providers |
 
 | Library | Import | Contents |
 | --- | --- | --- |

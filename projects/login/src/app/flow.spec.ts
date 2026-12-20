@@ -58,6 +58,34 @@ describe('FlowPage', () => {
     expect(assign).toHaveBeenCalledWith('https://app.example/cb?code=c1&state=s1');
   });
 
+  it('forwards a SAML request and posts the SAML response to the service provider', async () => {
+    const post = vi.spyOn(navigation, 'post').mockImplementation(() => undefined);
+    const fixture = await render('/?tenant=acme&realm=main&saml_request=h1');
+    const start = http.expectOne((r) => r.url === `${base}/auth`);
+    expect(start.request.params.get('saml_request')).toBe('h1');
+    start.flush(login);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const set = (name: string, value: string) => {
+      const input = root.querySelector(`input[name=${name}]`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    set('username', 'dana');
+    set('password', 'secret-password');
+    fixture.detectChanges();
+    (root.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const submitted = http.expectOne((r) => r.method === 'POST' && r.url === `${base}/auth`);
+    expect(new URLSearchParams(submitted.request.body as string).get('saml_request')).toBe('h1');
+    submitted.flush({ step: 'saml-post', action: 'https://sp.example/acs', fields: { SAMLResponse: 'PHI+', RelayState: 'r1' } });
+    expect(post).toHaveBeenCalledWith('https://sp.example/acs', { SAMLResponse: 'PHI+', RelayState: 'r1' });
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Returning you to the application');
+  });
+
   it('shows the step the server returns with a 400, such as a wrong password', async () => {
     const fixture = await render('/?tenant=acme&realm=main&client_id=spa');
     http.expectOne((r) => r.url === `${base}/auth`).flush({ ...login, error: 'Invalid username or password.', username: 'dana' }, { status: 400, statusText: 'Bad Request' });

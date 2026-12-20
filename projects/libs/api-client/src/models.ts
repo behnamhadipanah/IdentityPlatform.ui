@@ -96,6 +96,21 @@ export interface UpdateUser {
 
 export type ClientType = 'public' | 'confidential';
 
+export type ClientProtocol = 'openid-connect' | 'saml';
+
+export type SamlNameIdFormat = 'username' | 'email' | 'persistent' | 'transient';
+
+/** A SAML service provider's settings. The client id is its entity ID; the redirect URIs are its ACS URLs. */
+export interface SamlClientSettings {
+  nameIdFormat: SamlNameIdFormat;
+  signResponse: boolean;
+  signAssertions: boolean;
+  requireSignedRequests: boolean;
+  /** The SP's signing certificate, PEM or base64 DER. */
+  signingCertificate: string | null;
+  singleLogoutUrl: string | null;
+}
+
 export interface Client {
   id: string;
   clientId: string;
@@ -113,6 +128,8 @@ export interface Client {
   secretRotatedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  protocol: ClientProtocol;
+  saml: SamlClientSettings | null;
 }
 
 export interface ClientSettings {
@@ -125,11 +142,13 @@ export interface ClientSettings {
   audiences?: string[];
   userAttributeClaims?: string[];
   userIdClaim?: string | null;
+  saml?: SamlClientSettings | null;
 }
 
 export interface RegisterClient extends ClientSettings {
   clientId: string;
   type: ClientType;
+  protocol?: ClientProtocol;
 }
 
 /** The secret is returned only on registration and rotation. */

@@ -8,7 +8,24 @@ import { FlowContext, IdentityProviderLink, LoginApi, LoginPage, LoginStep, Pass
 import { passkeysSupported, runPasskeyCeremony } from './passkeys';
 
 /** Window navigation, behind a seam so tests can watch it. */
-export const navigation = { assign: (url: string) => window.location.assign(url) };
+export const navigation = {
+  assign: (url: string) => window.location.assign(url),
+  /** Posts a form with hidden fields (the SAML HTTP-POST binding). */
+  post: (action: string, fields: Record<string, string>) => {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = action;
+    for (const [name, value] of Object.entries(fields)) {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = value;
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  },
+};
 
 /**
  * One page of the hosted login (sign-in, two-step, registration, forgot/reset password). It asks the realm for the
@@ -152,6 +169,9 @@ export const navigation = { assign: (url: string) => window.location.assign(url)
           }
           @case ('redirect') {
             <p class="ip-muted">Continuing…</p>
+          }
+          @case ('saml-post') {
+            <p class="ip-muted">Returning you to the application…</p>
           }
         }
       } @else {
@@ -301,6 +321,16 @@ export class FlowPage implements OnInit {
           }
           this.step.set(next);
           navigation.assign(target);
+          return;
+        }
+        if (next.step === 'saml-post') {
+          const target = safeLocation(next.action);
+          if (!target) {
+            this.fatal.set('The sign-in could not continue.');
+            return;
+          }
+          this.step.set(next);
+          navigation.post(target, next.fields);
           return;
         }
         this.prepare(next);
