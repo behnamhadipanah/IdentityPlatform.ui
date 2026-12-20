@@ -110,7 +110,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
                 </table>
               </div>
             }
-            <form class="ip-row" style="margin-top: var(--ip-space-3)" (ngSubmit)="addAdmin()">
+            <form class="ip-row" style="margin-top: var(--ip-space-3)" (submit)="$event.preventDefault(); addAdmin()">
               <input class="ip-input" style="max-width: 360px" placeholder="Platform user ID" aria-label="Platform user ID" [value]="newAdminId()" (input)="newAdminId.set($any($event.target).value.trim())" />
               <button type="submit" class="ip-btn" [disabled]="!validAdminId() || adminSave.busy()">Add administrator</button>
             </form>

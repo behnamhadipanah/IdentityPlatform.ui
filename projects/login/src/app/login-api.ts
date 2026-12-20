@@ -15,7 +15,7 @@ export const ENDPOINTS: Record<LoginPage, string> = {
 /** OAuth parameters the server forwards through every login step (AuthorizationRequestValidator.ForwardedParameters). */
 export const FORWARDED_PARAMETERS = [
   'client_id', 'redirect_uri', 'response_type', 'response_mode', 'scope', 'state', 'nonce',
-  'code_challenge', 'code_challenge_method', 'prompt', 'max_age', 'login_hint', 'acr_values',
+  'code_challenge', 'code_challenge_method', 'prompt', 'max_age', 'login_hint', 'acr_values', 'saml_request',
 ] as const;
 
 export interface PasskeyPrompt {
@@ -56,6 +56,8 @@ export type LoginStep = StepBase &
     | { step: 'reset-password'; token: string; error: string | null; passwordMinLength: number }
     | { step: 'message'; title: string; message: string; link: { text: string; url: string } | null }
     | { step: 'redirect'; location: string }
+    /** The answer to a SAML client: post these fields as a form to action (the client's registered ACS URL). */
+    | { step: 'saml-post'; action: string; fields: Record<string, string> }
   );
 
 /** Which realm and OAuth request the app is serving, from its own URL. */

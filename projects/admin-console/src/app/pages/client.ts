@@ -27,7 +27,7 @@ import { NamedItem, NamedItems } from './named-items';
         <header class="ip-row">
           <h2><code>{{ c.clientId }}</code></h2>
           <ip-status-badge [status]="c.enabled ? 'Enabled' : 'Disabled'" />
-          <span class="ip-badge">{{ c.type }}</span>
+          <span class="ip-badge">{{ c.protocol === 'saml' ? 'SAML' : c.type }}</span>
           <span class="ip-spacer"></span>
           @if (c.type === 'confidential') {
             <a class="ip-btn" routerLink="authorization">Authorization</a>
@@ -47,21 +47,32 @@ import { NamedItem, NamedItems } from './named-items';
           <dl class="ip-dl">
             <dt>ID</dt><dd><code>{{ c.id }}</code></dd>
             <dt>Created</dt><dd>{{ c.createdAt | date: 'medium' }}</dd>
+            @if (c.protocol === 'saml' && issuer(); as iss) {
+              <dt>IdP metadata</dt><dd><code>{{ iss }}/protocol/saml/descriptor</code></dd>
+              <dt>IdP SSO URL</dt><dd><code>{{ iss }}/protocol/saml</code></dd>
+            }
             @if (c.secretRotatedAt) {
               <dt>Secret rotated</dt><dd>{{ c.secretRotatedAt | date: 'medium' }}</dd>
             }
           </dl>
         </section>
-        <form class="ip-card ip-form" (ngSubmit)="save()">
+        <form class="ip-card ip-form" (submit)="$event.preventDefault(); save()">
           <h2>Settings</h2>
-          <ip-client-settings-fields [form]="form" [confidential]="confidential()" />
+          <ip-client-settings-fields [form]="form" [confidential]="confidential()" [saml]="saml()" />
           <ip-alert [message]="saving.error()" />
           <ip-alert kind="success" [message]="saving.success()" />
           <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">Save</button></div>
         </form>
         <section class="ip-stack">
           <h2>Client roles</h2>
-          <p class="ip-muted" style="margin: 0">Tokens carry them as <code>resource_access.{{ c.clientId }}.roles</code>. To include one in a realm role, open that role on the Roles tab.</p>
+          <p class="ip-muted" style="margin: 0">
+            @if (c.protocol === 'saml') {
+              Assertions for this client carry them in the <code>roles</code> attribute.
+            } @else {
+              Tokens carry them as <code>resource_access.{{ c.clientId }}.roles</code>.
+            }
+            To include one in a realm role, open that role on the Roles tab.
+          </p>
           <ip-named-items
             noun="Client role"
             [items]="clientRoles.hasValue() ? clientRoles.value().items : []"
@@ -104,6 +115,8 @@ export class ClientPage {
     stream: ({ params }) => this.api.listRoles(params.ref, { clientId: params.clientId }),
   });
   protected readonly confidential = computed(() => this.client.hasValue() && this.client.value().type === 'confidential');
+  protected readonly saml = computed(() => this.client.hasValue() && this.client.value().protocol === 'saml');
+  protected readonly issuer = computed(() => (this.store.realm.hasValue() ? this.store.realm.value().issuer : null));
 
   constructor() {
     effect(() => {
@@ -114,7 +127,7 @@ export class ClientPage {
   }
 
   protected save(): void {
-    this.saving.run(this.api.updateClient(this.store.requireRef(), this.clientId(), toClientSettings(this.form)), (c) => this.client.set(c), 'Client saved.');
+    this.saving.run(this.api.updateClient(this.store.requireRef(), this.clientId(), toClientSettings(this.form, this.saml())), (c) => this.client.set(c), 'Client saved.');
   }
 
   protected setEnabled(enabled: boolean): void {
