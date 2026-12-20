@@ -2,7 +2,9 @@ import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { Client, ClientSettings } from '@ip/api-client';
 import { lines } from '../core/action';
 
-export const GRANT_TYPES = ['authorization_code', 'refresh_token', 'client_credentials'] as const;
+export const UMA_TICKET_GRANT = 'urn:ietf:params:oauth:grant-type:uma-ticket';
+
+export const GRANT_TYPES = ['authorization_code', 'refresh_token', 'client_credentials', UMA_TICKET_GRANT] as const;
 
 /** Form for the editable settings of an OIDC client. Lists are one value per line. */
 export function clientSettingsForm(fb: NonNullableFormBuilder) {
@@ -16,6 +18,7 @@ export function clientSettingsForm(fb: NonNullableFormBuilder) {
     grantAuthorizationCode: [true],
     grantRefreshToken: [true],
     grantClientCredentials: [false],
+    grantUmaTicket: [false],
     userAttributeClaims: [''],
     userIdClaim: [''],
   });
@@ -29,6 +32,7 @@ export function toClientSettings(form: ClientSettingsForm): ClientSettings {
   if (v.grantAuthorizationCode) grants.push('authorization_code');
   if (v.grantRefreshToken) grants.push('refresh_token');
   if (v.grantClientCredentials) grants.push('client_credentials');
+  if (v.grantUmaTicket) grants.push(UMA_TICKET_GRANT);
   return {
     displayName: v.displayName.trim(),
     redirectUris: lines(v.redirectUris),
@@ -53,6 +57,7 @@ export function fillClientSettings(form: ClientSettingsForm, client: Client): vo
     grantAuthorizationCode: client.allowedGrantTypes.includes('authorization_code'),
     grantRefreshToken: client.allowedGrantTypes.includes('refresh_token'),
     grantClientCredentials: client.allowedGrantTypes.includes('client_credentials'),
+    grantUmaTicket: client.allowedGrantTypes.includes(UMA_TICKET_GRANT),
     userAttributeClaims: client.userAttributeClaims.join('\n'),
     userIdClaim: client.userIdClaim ?? '',
   });

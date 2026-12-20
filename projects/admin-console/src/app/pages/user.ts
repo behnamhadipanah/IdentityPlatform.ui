@@ -4,11 +4,12 @@ import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
-import { ManagementApi, User } from '@ip/api-client';
+import { ManagementApi, Role, User } from '@ip/api-client';
 import { Alert, StatusBadge } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { RealmStore } from './realm-store';
+import { allRoles, roleLabel } from './role';
 
 @Component({
   selector: 'ip-user',
@@ -66,16 +67,27 @@ import { RealmStore } from './realm-store';
           @if (roles.error(); as error) {
             <ip-alert [message]="describe(error)" />
           } @else if (roles.hasValue()) {
+            @let r = roles.value();
+            <p class="ip-muted" style="margin-top: 0">Checked roles are assigned directly. Roles from groups and included roles are added on top.</p>
             <div class="ip-stack" style="gap: var(--ip-space-2)">
-              @for (role of roles.value().all; track role.id) {
+              @for (role of r.all; track role.id) {
                 <label class="ip-check">
-                  <input type="checkbox" [checked]="roles.value().assigned.includes(role.name)" [disabled]="roleSave.busy()" (change)="toggleRole(role.id, $any($event.target).checked)" />
-                  {{ role.name }} @if (role.description) { <span class="ip-muted">— {{ role.description }}</span> }
+                  <input type="checkbox" [checked]="r.direct.has(role.id)" [disabled]="roleSave.busy()" (change)="toggleRole(role.id, $any($event.target).checked)" />
+                  <code>{{ label(role) }}</code>
+                  @if (r.fromGroups.has(role.id)) { <span class="ip-badge">from group</span> }
+                  @if (role.description) { <span class="ip-muted">— {{ role.description }}</span> }
                 </label>
               } @empty {
                 <p class="ip-muted">This realm has no roles yet.</p>
               }
             </div>
+            <dl class="ip-dl" style="margin-top: var(--ip-space-3)">
+              <dt>Effective realm roles</dt>
+              <dd>{{ r.effective.realmRoles.join(', ') || 'none' }}</dd>
+              @for (entry of clientRoleEntries(r.effective.clientRoles); track entry[0]) {
+                <dt>{{ entry[0] }}</dt><dd>{{ entry[1].join(', ') }}</dd>
+              }
+            </dl>
           }
           <ip-alert [message]="roleSave.error()" />
         </section>
@@ -179,7 +191,14 @@ export class UserPage {
   protected readonly roles = rxResource({
     params: this.params,
     stream: ({ params }) =>
-      forkJoin({ all: this.api.listRoles(params.ref).pipe(map((page) => page.items)), assigned: this.api.userRoles(params.ref, params.userId) }),
+      forkJoin({ all: allRoles(this.api, params.ref), mappings: this.api.userRoleMappings(params.ref, params.userId) }).pipe(
+        map(({ all, mappings }) => ({
+          all,
+          direct: new Set(mappings.direct.map((role) => role.id)),
+          fromGroups: new Set(mappings.fromGroups.map((role) => role.id)),
+          effective: mappings.effective,
+        })),
+      ),
   });
   protected readonly sessions = rxResource({ params: this.params, stream: ({ params }) => this.api.userSessions(params.ref, params.userId) });
   protected readonly passkeys = rxResource({ params: this.params, stream: ({ params }) => this.api.listPasskeys(params.ref, params.userId) });
@@ -247,6 +266,14 @@ export class UserPage {
 
   protected removePasskey(passkeyId: string): void {
     this.credentialSave.run(this.api.removePasskey(this.store.requireRef(), this.userId(), passkeyId), () => this.passkeys.reload(), 'Passkey removed.');
+  }
+
+  protected label(role: Role): string {
+    return roleLabel(role);
+  }
+
+  protected clientRoleEntries(roles: Record<string, string[]>): [string, string[]][] {
+    return Object.entries(roles);
   }
 
   protected describe(error: unknown): string {

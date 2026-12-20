@@ -150,7 +150,27 @@ export interface Role {
   id: string;
   name: string;
   description: string | null;
+  /** Set for a client role: the client (clientId) that owns it. */
+  clientId: string | null;
   createdAt: string;
+}
+
+export interface RoleMember {
+  principalType: 'user' | 'client' | 'group';
+  principalId: string;
+  assignedAt: string;
+}
+
+export interface EffectiveRoles {
+  realmRoles: string[];
+  /** Client roles keyed by the clientId that owns them. */
+  clientRoles: Record<string, string[]>;
+}
+
+export interface UserRoleMappings {
+  direct: Role[];
+  fromGroups: Role[];
+  effective: EffectiveRoles;
 }
 
 export interface Group {
@@ -234,4 +254,139 @@ export interface WebhookDelivery {
   deliveredAt: string | null;
   failedAt: string | null;
   lastError: string | null;
+}
+
+// ---------- Authorization services ----------
+
+export interface AuthzResource {
+  id: string;
+  name: string;
+  displayName: string | null;
+  type: string | null;
+  uris: string[];
+  scopes: string[];
+  ownerId: string | null;
+  ownerManagedAccess: boolean;
+  attributes: Record<string, string>;
+  createdAt: string;
+}
+
+export interface AuthzResourceInput {
+  name: string;
+  displayName?: string | null;
+  type?: string | null;
+  uris?: string[];
+  scopes?: string[];
+  ownerId?: string | null;
+  ownerManagedAccess?: boolean;
+  attributes?: Record<string, string>;
+}
+
+export const POLICY_TYPES = ['role', 'user', 'group', 'client', 'time', 'attribute', 'aggregate'] as const;
+export type PolicyType = (typeof POLICY_TYPES)[number];
+export type PolicyLogic = 'positive' | 'negative';
+export type DecisionStrategy = 'unanimous' | 'affirmative' | 'consensus';
+
+export interface AttributeCondition {
+  source: 'subject' | 'resource' | 'context';
+  key: string;
+  operator: 'equals' | 'not_equals' | 'in' | 'not_in' | 'exists' | 'not_exists';
+  values: string[];
+}
+
+export interface PolicyDefinition {
+  roles: string[];
+  requireAllRoles: boolean;
+  users: string[];
+  groups: string[];
+  clients: string[];
+  notBefore: string | null;
+  notOnOrAfter: string | null;
+  hourFrom: number | null;
+  hourTo: number | null;
+  conditions: AttributeCondition[];
+  policies: string[];
+  strategy: DecisionStrategy;
+}
+
+export interface AuthzPolicy {
+  id: string;
+  name: string;
+  description: string | null;
+  type: PolicyType;
+  logic: PolicyLogic;
+  definition: PolicyDefinition;
+  createdAt: string;
+}
+
+export interface AuthzPolicyInput {
+  name: string;
+  description?: string | null;
+  type?: PolicyType;
+  logic?: PolicyLogic;
+  definition: Partial<PolicyDefinition>;
+}
+
+export interface AuthzPermission {
+  id: string;
+  name: string;
+  description: string | null;
+  resources: string[];
+  resourceType: string | null;
+  scopes: string[];
+  policies: string[];
+  strategy: DecisionStrategy;
+  createdAt: string;
+}
+
+export interface AuthzPermissionInput {
+  name: string;
+  description?: string | null;
+  resources?: string[];
+  resourceType?: string | null;
+  scopes?: string[];
+  policies: string[];
+  strategy?: DecisionStrategy;
+}
+
+export interface EvaluationRequest {
+  userId?: string | null;
+  clientId?: string | null;
+  resources?: { resourceId?: string; name?: string; scopes?: string[] }[];
+  context?: Record<string, string>;
+}
+
+export interface PolicyResult {
+  id: string;
+  name: string;
+  granted: boolean;
+  code: string;
+}
+
+export interface PermissionResult {
+  id: string;
+  name: string;
+  granted: boolean;
+  policies: PolicyResult[];
+}
+
+export interface ScopeDecision {
+  /** Null: the resource itself (it has no scopes). */
+  scope: string | null;
+  granted: boolean;
+  reason: 'owner' | 'shared' | 'granted' | 'no_permission' | 'denied_by_permission' | 'unknown_scope' | string;
+  permissions: PermissionResult[];
+}
+
+export interface ResourceDecision {
+  resourceId: string;
+  name: string;
+  granted: boolean;
+  grantedScopes: string[];
+  scopes: ScopeDecision[];
+}
+
+export interface EvaluationResponse {
+  granted: boolean;
+  results: ResourceDecision[];
 }

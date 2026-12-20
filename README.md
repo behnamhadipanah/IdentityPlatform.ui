@@ -5,7 +5,7 @@ workspace with three independent apps and four shared libraries, as laid out in 
 
 | App | Port (dev) | Signs in to | What it does |
 | --- | --- | --- | --- |
-| `admin-console` | 4200 | platform realm, client `admin-console` | Tenants, tenant admins, realms and their settings, users (sessions, authenticator, passkeys), clients, roles, groups, signing keys, webhooks, audit |
+| `admin-console` | 4200 | platform realm, client `admin-console` | Tenants, tenant admins, realms and their settings, users (sessions, authenticator, passkeys, direct and effective roles), clients (client roles, authorization services: resources, policies, permissions, evaluate), realm roles (composites, group assignment), groups, signing keys, webhooks, audit |
 | `account-console` | 4201 | any realm, client `account-console` (audience `account`) | Personal info, password, two-step verification (authenticator app), passkeys, devices/sessions |
 | `login` | served by the API at `/login/` | — | Sign-in, two-step verification (code, set-up with QR, passkeys), sign-up, forgot and reset password |
 

@@ -17,6 +17,7 @@ import { ClientSettingsForm } from './client-form';
         @if (confidential()) {
           <label class="ip-check"><input type="checkbox" formControlName="grantClientCredentials" /> Client credentials</label>
         }
+        <label class="ip-check"><input type="checkbox" formControlName="grantUmaTicket" /> UMA ticket (requesting party tokens)</label>
       </fieldset>
       <label class="ip-field"><span>Redirect URIs</span><textarea formControlName="redirectUris"></textarea><small>One per line. Matched exactly.</small></label>
       <label class="ip-field"><span>Post-logout redirect URIs</span><textarea formControlName="postLogoutRedirectUris"></textarea></label>

@@ -160,6 +160,8 @@ code, .ip-mono { font-family: var(--ip-font-mono); font-size: 12.5px; }
   &:hover { color: var(--ip-text); text-decoration: none; }
   &.active { color: var(--ip-primary); border-bottom-color: var(--ip-primary); font-weight: 600; }
 }
+button.ip-tab { background: none; border: 0; border-bottom: 2px solid transparent; font: inherit; cursor: pointer; }
+button.ip-tab.active { border-bottom-color: var(--ip-primary); font-weight: 600; }
 
 .ip-dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--ip-space-2) var(--ip-space-5); margin: 0; dt { color: var(--ip-text-muted); } dd { margin: 0; word-break: break-all; } }
 
