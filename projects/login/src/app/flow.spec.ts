@@ -1,0 +1,76 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
+import { FlowPage, navigation } from './flow';
+
+const base = '/tenants/acme/realms/main/protocol/openid-connect';
+
+describe('FlowPage', () => {
+  let http: HttpTestingController;
+
+  async function render(url: string, page: 'auth' | 'register' = 'auth') {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    await TestBed.inject(Router).navigateByUrl(url);
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(FlowPage);
+    fixture.componentRef.setInput('page', page);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  const login = {
+    step: 'login', username: null, error: null, registrationAllowed: true, resetPasswordAllowed: false, passkey: null,
+    antiforgery: { field: '__RequestVerificationToken', token: 'af1' }, realm: { name: 'Acme', issuer: 'x' },
+  };
+
+  it('asks for the step in JSON mode, posts the credentials with the antiforgery token and follows the redirect', async () => {
+    const assign = vi.spyOn(navigation, 'assign').mockImplementation(() => undefined);
+    const fixture = await render('/?tenant=acme&realm=main&client_id=spa&state=s1');
+    const start = http.expectOne((r) => r.url === `${base}/auth`);
+    expect(start.request.headers.get('X-IdentityPlatform-Login')).toBe('json');
+    expect(start.request.params.get('client_id')).toBe('spa');
+    start.flush(login);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Acme');
+    expect(root.textContent).toContain('Create an account');
+    expect(root.textContent).not.toContain('Forgot password?');
+
+    const set = (name: string, value: string) => {
+      const input = root.querySelector(`input[name=${name}]`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    set('username', 'dana');
+    set('password', 'secret-password');
+    fixture.detectChanges();
+    (root.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const post = http.expectOne((r) => r.method === 'POST' && r.url === `${base}/auth`);
+    const body = new URLSearchParams(post.request.body as string);
+    expect(body.get('client_id')).toBe('spa');
+    expect(body.get('username')).toBe('dana');
+    expect(body.get('__RequestVerificationToken')).toBe('af1');
+    post.flush({ step: 'redirect', location: 'https://app.example/cb?code=c1&state=s1' });
+    expect(assign).toHaveBeenCalledWith('https://app.example/cb?code=c1&state=s1');
+  });
+
+  it('shows the step the server returns with a 400, such as a wrong password', async () => {
+    const fixture = await render('/?tenant=acme&realm=main&client_id=spa');
+    http.expectOne((r) => r.url === `${base}/auth`).flush({ ...login, error: 'Invalid username or password.', username: 'dana' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Invalid username or password.');
+    expect((root.querySelector('input[name=username]') as HTMLInputElement).value).toBe('dana');
+  });
+
+  it('explains an incomplete link instead of calling the server', async () => {
+    const fixture = await render('/?client_id=spa');
+    http.expectNone(() => true);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('This sign-in link is incomplete');
+  });
+});

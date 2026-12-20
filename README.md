@@ -7,7 +7,7 @@ workspace with three independent apps and four shared libraries, as laid out in 
 | --- | --- | --- | --- |
 | `admin-console` | 4200 | platform realm, client `admin-console` | Tenants, tenant admins, realms and their settings, users (sessions, authenticator, passkeys), clients, roles, groups, signing keys, webhooks, audit |
 | `account-console` | 4201 | any realm, client `account-console` (audience `account`) | Personal info, password, two-step verification (authenticator app), passkeys, devices/sessions |
-| `login` | 4202 | — | Placeholder for the themeable sign-in app (see [Status](#status)) |
+| `login` | served by the API at `/login/` | — | Sign-in, two-step verification (code, set-up with QR, passkeys), sign-up, forgot and reset password |
 
 | Library | Import | Contents |
 | --- | --- | --- |
@@ -54,6 +54,25 @@ Each app reads `public/config.json` at start-up:
 
 `apiBaseUrl` empty means the API is reached on the app's own origin (dev proxy or the nginx proxy below).
 
+## Login app
+
+The login app must run on the issuer's own origin: the SSO and antiforgery cookies and passkeys only work there. It
+has no `config.json`. The API sends browsers to `/login/?tenant=…&realm=…&<OAuth query>` (or `/login/register`,
+`/login/forgot-password`, `/login/reset-password`), and the app drives the same endpoints in JSON mode
+(`X-IdentityPlatform-Login: json`). It is built with base href `/login/`.
+
+Locally, let the API serve the build:
+
+```bash
+npx ng build login --watch        # dist/login/browser
+# in the API:
+export LoginUi__Path=/login LoginUi__RootPath=../IdentityPlatform.ui/dist/login/browser
+```
+
+In Docker, the `login` image is the issuer's front door. It serves `/login/` and proxies everything else to
+`IP_API_UPSTREAM`, so point `IdentityPlatform__PublicBaseUrl` at this container and set `LoginUi__Path=/login` on the
+API (without `RootPath`).
+
 ## Tests and builds
 
 ```bash
@@ -63,7 +82,7 @@ npm run build   # production builds in dist/<app>/browser
 
 ## Docker
 
-One nginx image per app. The image writes `config.json` from environment variables at start, so the same image runs in
+One nginx image per app (the `login` image is described above). A console image writes `config.json` from environment variables at start, so the same image runs in
 every environment, sets a strict Content-Security-Policy (`connect-src` covers the issuer and, if separate, the API) and
 proxies `/api/` to the API.
 
@@ -91,5 +110,4 @@ docker run -p 4200:8080 \
   (`prompt=login`) and comes back to the same place. Passkeys are added during sign-in, because WebAuthn only accepts
   the platform's own origin. For a realm other than the platform realm, register a public client `account-console`
   with audience `account` in that realm and point `config.json`'s `issuer` at it.
-- **Login**: the API renders sign-in, registration, password reset, two-step and passkey pages itself today. This app
-  takes them over once the API exposes a JSON login flow it can drive.
+- **Login**: replaces the API's built-in pages (IdentityPlatform PR #10). See [Login app](#login-app).
