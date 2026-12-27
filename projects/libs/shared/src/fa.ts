@@ -1,0 +1,33 @@
+import { Messages } from './i18n';
+
+/** Persian texts used by the shared libraries, and common words the apps share. */
+export const sharedFa: Messages = {
+  'Skip to content': 'رفتن به محتوا',
+  'Open menu': 'باز کردن منو',
+  'Close menu': 'بستن منو',
+  'Main': 'اصلی',
+  'Sign out': 'خروج',
+  'The language could not be loaded. Try again.': 'زبان بارگذاری نشد. دوباره تلاش کنید.',
+  'Pagination': 'صفحه‌بندی',
+  '{from}–{to} of {total}': '{from} تا {to} از {total}',
+  'Previous': 'قبلی',
+  'Next': 'بعدی',
+  'Active': 'فعال',
+  'Enabled': 'فعال',
+  'Success': 'موفق',
+  'Suspended': 'معلق',
+  'Passive': 'غیرامضاکننده',
+  'Disabled': 'غیرفعال',
+  'Retired': 'بازنشسته',
+  'Failure': 'ناموفق',
+  'Denied': 'ردشده',
+  'Ended': 'پایان‌یافته',
+  'For your security, sign in again to make this change.': 'برای امنیت شما، جهت انجام این تغییر دوباره وارد شوید.',
+  'Request failed.': 'درخواست ناموفق بود.',
+  'The server could not be reached.': 'ارتباط با سرور برقرار نشد.',
+  'Your session has ended. Sign in again.': 'نشست شما پایان یافته است. دوباره وارد شوید.',
+  'You do not have permission to do this.': 'شما اجازهٔ انجام این کار را ندارید.',
+  'Not found.': 'پیدا نشد.',
+  'Request failed ({status}).': 'درخواست ناموفق بود ({status}).',
+  'Something went wrong.': 'مشکلی پیش آمد.',
+};

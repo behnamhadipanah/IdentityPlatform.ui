@@ -4,7 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { ClientProtocol, ClientType, ClientWithSecret, ManagementApi } from '@ip/api-client';
 import { Alert, Paginator, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { ClientSettingsFields } from './client-settings-fields';
 import { clientSettingsForm, toClientSettings } from './client-form';
@@ -21,14 +21,14 @@ export function validClientId(value: string, protocol: ClientProtocol): boolean 
 
 @Component({
   selector: 'ip-clients',
-  imports: [ReactiveFormsModule, RouterLink, Alert, Paginator, StatusBadge, ClientSettingsFields, SecretNotice],
+  imports: [ReactiveFormsModule, RouterLink, Alert, Paginator, StatusBadge, ClientSettingsFields, SecretNotice, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ip-stack">
       <div class="ip-row">
-        <input class="ip-input" type="search" placeholder="Search clients…" aria-label="Search clients" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
+        <input class="ip-input" type="search" [placeholder]="'Search clients…' | t" [attr.aria-label]="'Search clients' | t" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
         <span class="ip-spacer"></span>
-        <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">Register client</button>
+        <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">{{ 'Register client' | t }}</button>
       </div>
 
       @if (created(); as result) {
@@ -37,31 +37,31 @@ export function validClientId(value: string, protocol: ClientProtocol): boolean 
 
       @if (creating()) {
         <form class="ip-card ip-form" (submit)="$event.preventDefault(); register()">
-          <h2>Register client</h2>
+          <h2>{{ 'Register client' | t }}</h2>
           <label class="ip-field">
-            <span>Protocol</span>
+            <span>{{ 'Protocol' | t }}</span>
             <select [formControl]="protocol">
               <option value="openid-connect">OpenID Connect</option>
               <option value="saml">SAML 2.0</option>
             </select>
           </label>
           @if (protocol.value === 'saml') {
-            <label class="ip-field"><span>Entity ID</span><input [formControl]="clientId" autocomplete="off" placeholder="https://sp.example.com/metadata" /><small>The service provider's entity ID (its Issuer).</small></label>
+            <label class="ip-field"><span>{{ 'Entity ID' | t }}</span><input [formControl]="clientId" autocomplete="off" placeholder="https://sp.example.com/metadata" /><small>{{ "The service provider's entity ID (its Issuer)." | t }}</small></label>
           } @else {
-            <label class="ip-field"><span>Client ID</span><input [formControl]="clientId" autocomplete="off" /></label>
+            <label class="ip-field"><span>{{ 'Client ID' | t }}</span><input [formControl]="clientId" autocomplete="off" /></label>
             <label class="ip-field">
-              <span>Type</span>
+              <span>{{ 'Type' | t }}</span>
               <select [formControl]="type">
-                <option value="public">Public (browser or mobile app, PKCE, no secret)</option>
-                <option value="confidential">Confidential (server-side app with a secret)</option>
+                <option value="public">{{ 'Public (browser or mobile app, PKCE, no secret)' | t }}</option>
+                <option value="confidential">{{ 'Confidential (server-side app with a secret)' | t }}</option>
               </select>
             </label>
           }
           <ip-client-settings-fields [form]="form" [confidential]="type.value === 'confidential'" [saml]="protocol.value === 'saml'" />
           <ip-alert [message]="save.error()" />
           <div class="ip-row">
-            <button type="submit" class="ip-btn ip-btn-primary" [disabled]="!validClientId(clientId.value, protocol.value) || form.invalid || save.busy()">Register</button>
-            <button type="button" class="ip-btn" (click)="creating.set(false)">Cancel</button>
+            <button type="submit" class="ip-btn ip-btn-primary" [disabled]="!validClientId(clientId.value, protocol.value) || form.invalid || save.busy()">{{ 'Register' | t }}</button>
+            <button type="button" class="ip-btn" (click)="creating.set(false)">{{ 'Cancel' | t }}</button>
           </div>
         </form>
       }
@@ -72,24 +72,24 @@ export function validClientId(value: string, protocol: ClientProtocol): boolean 
         } @else if (clients.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Client ID</th><th>Name</th><th>Type</th><th>Status</th></tr></thead>
+              <thead><tr><th>{{ 'Client ID' | t }}</th><th>{{ 'Name' | t }}</th><th>{{ 'Type' | t }}</th><th>{{ 'Status' | t }}</th></tr></thead>
               <tbody>
                 @for (client of clients.value().items; track client.id) {
                   <tr>
                     <td><a [routerLink]="[client.id]"><code>{{ client.clientId }}</code></a></td>
                     <td>{{ client.displayName }}</td>
-                    <td>{{ client.protocol === 'saml' ? 'SAML' : client.type }}</td>
+                    <td>{{ client.protocol === 'saml' ? 'SAML' : (client.type | t) }}</td>
                     <td><ip-status-badge [status]="client.enabled ? 'Enabled' : 'Disabled'" /></td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="4" class="ip-muted">No clients.</td></tr>
+                  <tr><td colspan="4" class="ip-muted">{{ 'No clients.' | t }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <ip-paginator [page]="page()" [pageSize]="pageSize" [totalCount]="clients.value().totalCount" (pageChange)="page.set($event)" />
         } @else {
-          <p class="ip-muted">Loading…</p>
+          <p class="ip-muted">{{ 'Loading…' | t }}</p>
         }
       </div>
     </div>

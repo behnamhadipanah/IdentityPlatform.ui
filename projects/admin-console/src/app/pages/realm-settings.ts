@@ -4,6 +4,7 @@ import { ManagementApi, Realm, RealmSettings } from '@ip/api-client';
 import { Alert } from '@ip/design-system';
 import { Action, lines } from '../core/action';
 import { RealmStore } from './realm-store';
+import { TranslatePipe, msg, t } from '@ip/shared';
 
 type NumberSetting =
   | 'accessTokenLifetimeSeconds' | 'idTokenLifetimeSeconds' | 'refreshTokenLifetimeSeconds' | 'authorizationCodeLifetimeSeconds'
@@ -11,28 +12,28 @@ type NumberSetting =
 type BoolSetting = 'registrationAllowed' | 'verifyEmail' | 'resetPasswordAllowed' | 'requireMfa' | 'passkeysEnabled';
 
 const NUMBERS: { key: NumberSetting; label: string }[] = [
-  { key: 'accessTokenLifetimeSeconds', label: 'Access token lifetime (s)' },
-  { key: 'idTokenLifetimeSeconds', label: 'ID token lifetime (s)' },
-  { key: 'refreshTokenLifetimeSeconds', label: 'Refresh token lifetime (s)' },
-  { key: 'authorizationCodeLifetimeSeconds', label: 'Authorization code lifetime (s)' },
-  { key: 'ssoSessionIdleSeconds', label: 'SSO session idle (s)' },
-  { key: 'ssoSessionMaxSeconds', label: 'SSO session max (s)' },
-  { key: 'passwordMinLength', label: 'Minimum password length' },
-  { key: 'maxLoginFailures', label: 'Failed sign-ins before lockout' },
-  { key: 'lockoutSeconds', label: 'Lockout duration (s)' },
+  { key: 'accessTokenLifetimeSeconds', label: msg('Access token lifetime (s)') },
+  { key: 'idTokenLifetimeSeconds', label: msg('ID token lifetime (s)') },
+  { key: 'refreshTokenLifetimeSeconds', label: msg('Refresh token lifetime (s)') },
+  { key: 'authorizationCodeLifetimeSeconds', label: msg('Authorization code lifetime (s)') },
+  { key: 'ssoSessionIdleSeconds', label: msg('SSO session idle (s)') },
+  { key: 'ssoSessionMaxSeconds', label: msg('SSO session max (s)') },
+  { key: 'passwordMinLength', label: msg('Minimum password length') },
+  { key: 'maxLoginFailures', label: msg('Failed sign-ins before lockout') },
+  { key: 'lockoutSeconds', label: msg('Lockout duration (s)') },
 ];
 
 const FLAGS: { key: BoolSetting; label: string }[] = [
-  { key: 'registrationAllowed', label: 'Users can create an account' },
-  { key: 'verifyEmail', label: 'Users must verify their email' },
-  { key: 'resetPasswordAllowed', label: 'Users can reset a forgotten password' },
-  { key: 'requireMfa', label: 'Every user needs two-step verification' },
-  { key: 'passkeysEnabled', label: 'Offer passkeys' },
+  { key: 'registrationAllowed', label: msg('Users can create an account') },
+  { key: 'verifyEmail', label: msg('Users must verify their email') },
+  { key: 'resetPasswordAllowed', label: msg('Users can reset a forgotten password') },
+  { key: 'requireMfa', label: msg('Every user needs two-step verification') },
+  { key: 'passkeysEnabled', label: msg('Offer passkeys') },
 ];
 
 @Component({
   selector: 'ip-realm-settings',
-  imports: [ReactiveFormsModule, Alert],
+  imports: [ReactiveFormsModule, Alert, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (store.realm.hasValue()) {
@@ -40,52 +41,52 @@ const FLAGS: { key: BoolSetting; label: string }[] = [
       <div class="ip-stack">
         <form class="ip-card" [formGroup]="form" (ngSubmit)="save()">
           <section class="ip-section">
-            <h2>General</h2>
+            <h2>{{ 'General' | t }}</h2>
             <div class="ip-stack">
-              <label class="ip-field"><span>Display name</span><input formControlName="displayName" /></label>
+              <label class="ip-field"><span>{{ 'Display name' | t }}</span><input formControlName="displayName" /></label>
               <dl class="ip-dl">
-                <dt>Issuer</dt><dd><code>{{ realm.issuer }}</code></dd>
-                <dt>Discovery</dt><dd><a [href]="realm.issuer + '/.well-known/openid-configuration'" target="_blank" rel="noopener">openid-configuration</a></dd>
+                <dt>{{ 'Issuer' | t }}</dt><dd><code>{{ realm.issuer }}</code></dd>
+                <dt>{{ 'Discovery' | t }}</dt><dd><a [href]="realm.issuer + '/.well-known/openid-configuration'" target="_blank" rel="noopener">openid-configuration</a></dd>
               </dl>
             </div>
           </section>
           <section class="ip-section">
-            <h2>Tokens, sessions and passwords</h2>
+            <h2>{{ 'Tokens, sessions and passwords' | t }}</h2>
             <div class="ip-grid-2" formGroupName="numbers">
               @for (n of numbers; track n.key) {
-                <label class="ip-field"><span>{{ n.label }}</span><input type="number" min="0" [formControlName]="n.key" /></label>
+                <label class="ip-field"><span>{{ n.label | t }}</span><input type="number" min="0" [formControlName]="n.key" /></label>
               }
             </div>
           </section>
           <section class="ip-section">
-            <h2>Sign-in options</h2>
+            <h2>{{ 'Sign-in options' | t }}</h2>
             <div class="ip-stack">
               <div formGroupName="flags" class="ip-stack" style="gap: var(--ip-space-2)">
                 @for (f of flags; track f.key) {
-                  <label class="ip-check"><input type="checkbox" [formControlName]="f.key" /> {{ f.label }}</label>
+                  <label class="ip-check"><input type="checkbox" [formControlName]="f.key" /> {{ f.label | t }}</label>
                 }
               </div>
               <label class="ip-field">
-                <span>Roles that need two-step verification</span>
+                <span>{{ 'Roles that need two-step verification' | t }}</span>
                 <input formControlName="mfaRequiredRoles" placeholder="admin, finance" />
-                <small>Comma separated realm role names.</small>
+                <small>{{ 'Comma separated realm role names.' | t }}</small>
               </label>
 
               <ip-alert [message]="saving.error()" />
               <ip-alert kind="success" [message]="saving.success()" />
-              <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">Save settings</button></div>
+              <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">{{ 'Save settings' | t }}</button></div>
             </div>
           </section>
         </form>
 
         <section class="ip-card">
-          <h2>Status</h2>
-          <p class="ip-muted" style="margin-bottom: var(--ip-space-3)">A suspended realm refuses sign-ins and token requests.</p>
+          <h2>{{ 'Status' | t }}</h2>
+          <p class="ip-muted" style="margin-bottom: var(--ip-space-3)">{{ 'A suspended realm refuses sign-ins and token requests.' | t }}</p>
           <ip-alert [message]="status.error()" />
           @if (realm.status === 'Active') {
-            <button type="button" class="ip-btn ip-btn-danger" [disabled]="status.busy()" (click)="setStatus('suspend')">Suspend realm</button>
+            <button type="button" class="ip-btn ip-btn-danger" [disabled]="status.busy()" (click)="setStatus('suspend')">{{ 'Suspend realm' | t }}</button>
           } @else {
-            <button type="button" class="ip-btn" [disabled]="status.busy()" (click)="setStatus('activate')">Activate realm</button>
+            <button type="button" class="ip-btn" [disabled]="status.busy()" (click)="setStatus('activate')">{{ 'Activate realm' | t }}</button>
           }
         </section>
       </div>
@@ -133,12 +134,12 @@ export class RealmSettingsPage {
     this.saving.run(
       this.api.updateRealm(this.store.requireRef(), { displayName: value.displayName, settings }),
       (updated) => this.store.realm.set(updated),
-      'Settings saved.',
+      t('Settings saved.'),
     );
   }
 
   protected setStatus(action: 'suspend' | 'activate'): void {
-    if (action === 'suspend' && !confirm('Suspend this realm? Its users can no longer sign in.')) {
+    if (action === 'suspend' && !confirm(t('Suspend this realm? Its users can no longer sign in.'))) {
       return;
     }
     this.status.run(this.api.setRealmStatus(this.store.requireRef(), action), (updated) => this.store.realm.set(updated));

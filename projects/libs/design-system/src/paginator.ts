@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { TranslatePipe } from '@ip/shared';
 
 @Component({
   selector: 'ip-paginator',
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (totalCount() > 0) {
-      <nav class="ip-row" aria-label="Pagination" style="margin-top: var(--ip-space-3)">
-        <span class="ip-muted">{{ from() }}–{{ to() }} of {{ totalCount() }}</span>
+      <nav class="ip-row" [attr.aria-label]="'Pagination' | t" style="margin-top: var(--ip-space-3)">
+        <span class="ip-muted">{{ '{from}–{to} of {total}' | t: { from: from(), to: to(), total: totalCount() } }}</span>
         <span class="ip-spacer"></span>
-        <button type="button" class="ip-btn ip-btn-sm" [disabled]="page() <= 1" (click)="pageChange.emit(page() - 1)">Previous</button>
-        <button type="button" class="ip-btn ip-btn-sm" [disabled]="page() >= pages()" (click)="pageChange.emit(page() + 1)">Next</button>
+        <button type="button" class="ip-btn ip-btn-sm" [disabled]="page() <= 1" (click)="pageChange.emit(page() - 1)">{{ 'Previous' | t }}</button>
+        <button type="button" class="ip-btn ip-btn-sm" [disabled]="page() >= pages()" (click)="pageChange.emit(page() + 1)">{{ 'Next' | t }}</button>
       </nav>
     }
   `,

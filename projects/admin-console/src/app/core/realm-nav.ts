@@ -1,4 +1,5 @@
 import { IconName } from '@ip/design-system';
+import { msg } from '@ip/shared';
 
 export interface RealmSection {
   path: string;
@@ -9,28 +10,28 @@ export interface RealmSection {
 /** The sections of a realm, grouped by what an administrator is working on. */
 export const REALM_NAV: readonly { label: string; sections: readonly RealmSection[] }[] = [
   {
-    label: 'People and access',
+    label: msg('People and access'),
     sections: [
-      { path: 'users', label: 'Users', icon: 'users' },
-      { path: 'groups', label: 'Groups', icon: 'groups' },
-      { path: 'roles', label: 'Roles', icon: 'roles' },
+      { path: 'users', label: msg('Users'), icon: 'users' },
+      { path: 'groups', label: msg('Groups'), icon: 'groups' },
+      { path: 'roles', label: msg('Roles'), icon: 'roles' },
     ],
   },
   {
-    label: 'Applications',
+    label: msg('Applications'),
     sections: [
-      { path: 'clients', label: 'Clients', icon: 'clients' },
-      { path: 'identity-providers', label: 'Identity providers', icon: 'providers' },
-      { path: 'provisioning', label: 'Provisioning', icon: 'provisioning' },
-      { path: 'webhooks', label: 'Webhooks', icon: 'webhooks' },
+      { path: 'clients', label: msg('Clients'), icon: 'clients' },
+      { path: 'identity-providers', label: msg('Identity providers'), icon: 'providers' },
+      { path: 'provisioning', label: msg('Provisioning'), icon: 'provisioning' },
+      { path: 'webhooks', label: msg('Webhooks'), icon: 'webhooks' },
     ],
   },
   {
-    label: 'Realm',
+    label: msg('Realm'),
     sections: [
-      { path: 'keys', label: 'Keys', icon: 'keys' },
-      { path: 'audit', label: 'Audit', icon: 'audit' },
-      { path: 'settings', label: 'Settings', icon: 'settings' },
+      { path: 'keys', label: msg('Keys'), icon: 'keys' },
+      { path: 'audit', label: msg('Audit'), icon: 'audit' },
+      { path: 'settings', label: msg('Settings'), icon: 'settings' },
     ],
   },
 ];

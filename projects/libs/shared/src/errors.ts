@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { t } from './i18n';
 
 /** RFC 7807 problem details as returned by the Identity Platform API. */
 export interface ProblemDetails {
@@ -16,27 +17,27 @@ export function errorMessage(error: unknown): string {
     error = error.cause;
   }
   if (isStepUpRequired(error)) {
-    return 'For your security, sign in again to make this change.';
+    return t('For your security, sign in again to make this change.');
   }
   if (error instanceof HttpErrorResponse) {
     const problem = error.error as ProblemDetails | null;
     if (problem && typeof problem === 'object' && (problem.title || problem.detail)) {
-      return problem.detail ?? problem.title ?? 'Request failed.';
+      return problem.detail ?? problem.title ?? t('Request failed.');
     }
     switch (error.status) {
       case 0:
-        return 'The server could not be reached.';
+        return t('The server could not be reached.');
       case 401:
-        return 'Your session has ended. Sign in again.';
+        return t('Your session has ended. Sign in again.');
       case 403:
-        return 'You do not have permission to do this.';
+        return t('You do not have permission to do this.');
       case 404:
-        return 'Not found.';
+        return t('Not found.');
       default:
-        return `Request failed (${error.status}).`;
+        return t('Request failed ({status}).', { status: error.status });
     }
   }
-  return error instanceof Error ? error.message : 'Something went wrong.';
+  return error instanceof Error ? error.message : t('Something went wrong.');
 }
 
 /**

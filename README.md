@@ -73,10 +73,21 @@ In Docker, the `login` image is the issuer's front door. It serves `/login/` and
 `IP_API_UPSTREAM`, so point `IdentityPlatform__PublicBaseUrl` at this container and set `LoginUi__Path=/login` on the
 API (without `RootPath`).
 
+## Languages
+
+Every page is in English and Persian (`fa`, right to left, Solar Hijri dates). The start language is the one the
+application asks for (`ui_locales`, which the consoles send at sign-in), then the user's last choice, then the browser's.
+People switch at the foot of the navigation, or at the top of the login page.
+
+English text is the key. In a template write `{{ 'Save' | t }}`, in code `t('Delete {name}?', { name })`; use `msg('…')` for
+labels in constants and `// i18n: '…'` for values that only exist at run time. Add the Persian text to `src/fa.ts` of the app
+(or of `@ip/shared` for the libraries). `npm run i18n`, part of `npm test`, fails on text without a translation. Show dates
+with `| when`. Messages from the API arrive translated, because every request carries `Accept-Language`.
+
 ## Tests and builds
 
 ```bash
-npm test        # libs, admin-console, account-console, login (Vitest)
+npm test        # translations, then libs, admin-console, account-console, login (Vitest)
 npm run build   # production builds in dist/<app>/browser
 ```
 

@@ -17,6 +17,7 @@ const PATHS = {
   'security': 'M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z M7 10V7a5 5 0 0 1 10 0v3',
   'devices': 'M10 14v4 M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7 M7 18h4 M17 9h3a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-3a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z',
   'sign-out': 'm16 17 5-5-5-5 M21 12H9 M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4',
+  'language': 'm5 8 6 6 M4 14l6-6 2-3 M2 5h12 M7 2h1 M22 22l-5-10-5 10 M14 18h6',
   'menu': 'M4 5h16 M4 12h16 M4 19h16',
   'close': 'M18 6 6 18 M0 0m6 6 12 12',
   'back': 'm12 19-7-7 7-7 M19 12H5',
@@ -25,10 +26,14 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+/** Icons that point along the reading direction, mirrored on right-to-left pages. */
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(['back', 'sign-out', 'providers']);
+
 /** Decorative line icon in the current text colour. Name the control itself with text or aria-label. */
 @Component({
   selector: 'ip-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.ip-directional]': 'directional()' },
   template: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="path()" /></svg>`,
   styles: `
     :host { display: inline-flex; flex: none; }
@@ -38,4 +43,5 @@ export type IconName = keyof typeof PATHS;
 export class Icon {
   readonly name = input.required<IconName>();
   protected readonly path = computed(() => PATHS[this.name()]);
+  protected readonly directional = computed(() => DIRECTIONAL.has(this.name()));
 }

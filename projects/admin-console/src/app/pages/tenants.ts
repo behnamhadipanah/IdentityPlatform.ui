@@ -3,10 +3,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin, map, of } from 'rxjs';
-import { DatePipe } from '@angular/common';
 import { ManagementApi, Paged, Tenant } from '@ip/api-client';
 import { Alert, PageHeader, Paginator, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, WhenPipe, errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { AdminContext } from '../core/admin-context';
 
@@ -14,31 +13,31 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'ip-tenants',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, PageHeader, Paginator, StatusBadge],
+  imports: [ReactiveFormsModule, RouterLink, Alert, PageHeader, Paginator, StatusBadge, TranslatePipe, WhenPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ip-page-header title="Tenants" [subtitle]="context.isPlatformAdmin() ? 'Every tenant on the platform' : 'Tenants you administer'">
+    <ip-page-header [title]="'Tenants' | t" [subtitle]="(context.isPlatformAdmin() ? 'Every tenant on the platform' : 'Tenants you administer') | t">
       @if (context.isPlatformAdmin()) {
-        <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">New tenant</button>
+        <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">{{ 'New tenant' | t }}</button>
       }
     </ip-page-header>
 
     <div class="ip-stack">
       @if (creating()) {
         <form class="ip-card ip-form" [formGroup]="form" (ngSubmit)="create()">
-          <h2>New tenant</h2>
-          <label class="ip-field"><span>Slug</span><input formControlName="slug" autocomplete="off" /><small>Lowercase letters, digits and dashes. Used in issuer URLs.</small></label>
-          <label class="ip-field"><span>Display name</span><input formControlName="displayName" /></label>
+          <h2>{{ 'New tenant' | t }}</h2>
+          <label class="ip-field"><span>{{ 'Slug' | t }}</span><input formControlName="slug" autocomplete="off" /><small>{{ 'Lowercase letters, digits and dashes. Used in issuer URLs.' | t }}</small></label>
+          <label class="ip-field"><span>{{ 'Display name' | t }}</span><input formControlName="displayName" /></label>
           <ip-alert [message]="save.error()" />
           <div class="ip-row">
-            <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || save.busy()">Create</button>
-            <button type="button" class="ip-btn" (click)="creating.set(false)">Cancel</button>
+            <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || save.busy()">{{ 'Create' | t }}</button>
+            <button type="button" class="ip-btn" (click)="creating.set(false)">{{ 'Cancel' | t }}</button>
           </div>
         </form>
       }
 
       @if (context.isPlatformAdmin()) {
-        <input class="ip-input" type="search" placeholder="Search tenants…" aria-label="Search tenants" [value]="search()" (input)="onSearch($event)" style="max-width: 320px" />
+        <input class="ip-input" type="search" [placeholder]="'Search tenants…' | t" [attr.aria-label]="'Search tenants' | t" [value]="search()" (input)="onSearch($event)" style="max-width: 320px" />
       }
 
       <div class="ip-card">
@@ -47,24 +46,24 @@ const PAGE_SIZE = 20;
         } @else if (tenants.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>Slug</th><th>Status</th><th>Created</th></tr></thead>
+              <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Slug' | t }}</th><th>{{ 'Status' | t }}</th><th>{{ 'Created' | t }}</th></tr></thead>
               <tbody>
                 @for (tenant of tenants.value().items; track tenant.id) {
                   <tr>
                     <td><a [routerLink]="['/tenants', tenant.id]">{{ tenant.displayName }}</a></td>
                     <td><code>{{ tenant.slug }}</code></td>
                     <td><ip-status-badge [status]="tenant.status" /></td>
-                    <td>{{ tenant.createdAt | date: 'medium' }}</td>
+                    <td>{{ tenant.createdAt | when: 'medium' }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="4" class="ip-muted">No tenants.</td></tr>
+                  <tr><td colspan="4" class="ip-muted">{{ 'No tenants.' | t }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <ip-paginator [page]="page()" [pageSize]="pageSize" [totalCount]="tenants.value().totalCount" (pageChange)="page.set($event)" />
         } @else {
-          <p class="ip-muted">Loading…</p>
+          <p class="ip-muted">{{ 'Loading…' | t }}</p>
         }
       </div>
     </div>

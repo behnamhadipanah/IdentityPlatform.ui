@@ -39,6 +39,19 @@ legend { padding: 0; }
 // A message component without a message must not take a gap in a stack.
 ip-alert:empty, .ip-empty { display: none; }
 
+// Persian: letters join, so they take no letter spacing, and they need taller lines.
+:root:lang(fa) {
+  body { line-height: 1.7; }
+  h1, h2, h3 { line-height: 1.45; letter-spacing: 0; }
+}
+// Code, addresses and keys read left to right in every language; names follow their own first letter.
+code, .ip-mono { direction: ltr; unicode-bidi: isolate; }
+[dir=rtl] {
+  input:is([type=email], [type=url], [type=password], [type=number], [inputmode=numeric]), textarea { direction: ltr; }
+  input:is(:not([type]), [type=text], [type=search]) { unicode-bidi: plaintext; }
+  ip-icon.ip-directional svg { transform: scaleX(-1); }
+}
+
 // App shell: sidebar + content.
 .ip-shell { display: grid; grid-template-columns: var(--ip-sidebar-width) minmax(0, 1fr); min-height: 100vh; }
 .ip-topbar { display: none; }

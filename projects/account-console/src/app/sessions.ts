@@ -1,14 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { AccountApi } from '@ip/api-client';
 import { Alert, PageHeader } from '@ip/design-system';
-import { Action, errorMessage } from '@ip/shared';
+import { Action, TranslatePipe, errorMessage, formatDateTime, msg, t } from '@ip/shared';
 
 /** A short, readable description of a browser user agent ("Firefox on Windows"). */
 export function describeDevice(userAgent: string | null): string {
   if (!userAgent) {
-    return 'Unknown device';
+    return t('Unknown device');
   }
   const browser =
     /Edg\//.test(userAgent) ? 'Edge'
@@ -25,20 +24,20 @@ export function describeDevice(userAgent: string | null): string {
     : /Linux/.test(userAgent) ? 'Linux'
     : null;
   if (browser && os) {
-    return `${browser} on ${os}`;
+    return t('{browser} on {os}', { browser, os });
   }
-  return browser ?? os ?? 'Unknown device';
+  return browser ?? os ?? t('Unknown device');
 }
 
-const METHOD_NAMES: Record<string, string> = { pwd: 'password', otp: 'authenticator code', hwk: 'passkey' };
+const METHOD_NAMES: Record<string, string> = { pwd: msg('password'), otp: msg('authenticator code'), hwk: msg('passkey') };
 
 @Component({
   selector: 'ip-sessions',
-  imports: [DatePipe, Alert, PageHeader],
+  imports: [Alert, PageHeader, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ip-page-header title="Devices" subtitle="Where you are signed in. Sign out anything you don't recognise.">
-      <button type="button" class="ip-btn ip-btn-danger" [disabled]="action.busy() || !othersCount()" (click)="revokeOthers()">Sign out other devices</button>
+    <ip-page-header [title]="'Devices' | t" [subtitle]="'Where you are signed in. Sign out anything you do not recognise.' | t">
+      <button type="button" class="ip-btn ip-btn-danger" [disabled]="action.busy() || !othersCount()" (click)="revokeOthers()">{{ 'Sign out other devices' | t }}</button>
     </ip-page-header>
     <ip-alert [message]="action.error()" />
     <ip-alert [message]="action.success()" kind="success" />
@@ -52,28 +51,28 @@ const METHOD_NAMES: Record<string, string> = { pwd: 'password', otp: 'authentica
               <strong>
                 {{ device(s.userAgent) }}
                 @if (s.current) {
-                  <span class="ip-badge success">This device</span>
+                  <span class="ip-badge success">{{ 'This device' | t }}</span>
                 }
               </strong>
               <span class="ip-muted">
-                Signed in {{ s.authenticatedAt | date: 'medium' }} with {{ methods(s.authenticationMethods) }}
+                {{ signedIn(s.authenticatedAt, s.authenticationMethods) }}
                 @if (s.ipAddress) {
                   · {{ s.ipAddress }}
                 }
               </span>
-              <span class="ip-muted">Last active {{ s.lastSeenAt | date: 'medium' }}</span>
+              <span class="ip-muted">{{ lastActive(s.lastSeenAt) }}</span>
             </div>
             <span class="ip-spacer"></span>
             @if (!s.current) {
-              <button type="button" class="ip-btn ip-btn-sm" [disabled]="action.busy()" (click)="revoke(s.id)">Sign out</button>
+              <button type="button" class="ip-btn ip-btn-sm" [disabled]="action.busy()" (click)="revoke(s.id)">{{ 'Sign out' | t }}</button>
             }
           </section>
         } @empty {
-          <p class="ip-muted">No active sessions.</p>
+          <p class="ip-muted">{{ 'No active sessions.' | t }}</p>
         }
       </div>
     } @else {
-      <p class="ip-muted">Loading…</p>
+      <p class="ip-muted">{{ 'Loading…' | t }}</p>
     }
   `,
 })
@@ -88,16 +87,24 @@ export class SessionsPage {
   }
 
   protected methods(amr: string[]): string {
-    return amr.map((m) => METHOD_NAMES[m] ?? m).join(' and ') || 'unknown';
+    return amr.map((m) => t(METHOD_NAMES[m] ?? m)).join(t(' and ')) || t('unknown');
+  }
+
+  protected signedIn(at: string, amr: string[]): string {
+    return t('Signed in {date} with {methods}', { date: formatDateTime(at), methods: this.methods(amr) });
+  }
+
+  protected lastActive(at: string): string {
+    return t('Last active {date}', { date: formatDateTime(at) });
   }
 
   protected revoke(id: string): void {
-    this.action.run(this.api.revokeSession(id), () => this.sessions.reload(), 'Signed out.');
+    this.action.run(this.api.revokeSession(id), () => this.sessions.reload(), t('Signed out.'));
   }
 
   protected revokeOthers(): void {
     this.action.run(this.api.revokeOtherSessions(), (r) => {
-      this.action.success.set(r.revoked === 1 ? 'Signed out 1 other device.' : `Signed out ${r.revoked} other devices.`);
+      this.action.success.set(r.revoked === 1 ? t('Signed out 1 other device.') : t('Signed out {count} other devices.', { count: r.revoked }));
       this.sessions.reload();
     });
   }

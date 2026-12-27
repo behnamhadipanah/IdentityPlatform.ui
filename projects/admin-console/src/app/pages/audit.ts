@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { DatePipe, KeyValuePipe } from '@angular/common';
+import { KeyValuePipe } from '@angular/common';
 import { ManagementApi } from '@ip/api-client';
 import { Alert, PageHeader, Paginator, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, WhenPipe, errorMessage } from '@ip/shared';
 import { RealmStore } from './realm-store';
 
 const PAGE_SIZE = 50;
@@ -11,25 +11,25 @@ const PAGE_SIZE = 50;
 /** Audit trail of one realm (inside the realm tabs) or of the whole platform (top-level page). */
 @Component({
   selector: 'ip-audit',
-  imports: [DatePipe, KeyValuePipe, Alert, PageHeader, Paginator, StatusBadge],
+  imports: [KeyValuePipe, Alert, PageHeader, Paginator, StatusBadge, TranslatePipe, WhenPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!store) {
-      <ip-page-header title="Platform audit" subtitle="Every recorded administrative and security event" />
+      <ip-page-header [title]="'Platform audit' | t" [subtitle]="'Every recorded administrative and security event' | t" />
     }
     <div class="ip-stack">
-      <input class="ip-input" style="max-width: 320px" placeholder="Filter by action, e.g. user.login" aria-label="Filter by action" [value]="action()" (change)="onFilter($event)" />
+      <input class="ip-input" style="max-width: 320px" [placeholder]="'Filter by action, e.g. user.login' | t" [attr.aria-label]="'Filter by action' | t" [value]="action()" (change)="onFilter($event)" />
       <div class="ip-card">
         @if (events.error(); as error) {
           <ip-alert [message]="describe(error)" />
         } @else if (events.hasValue()) {
-          <div class="ip-table-wrap" tabindex="0" role="region" aria-label="Audit events">
+          <div class="ip-table-wrap" tabindex="0" role="region" [attr.aria-label]="'Audit events' | t">
             <table class="ip-table">
-              <thead><tr><th>Time</th><th>Action</th><th>Outcome</th><th>Actor</th><th>Target</th><th>Details</th></tr></thead>
+              <thead><tr><th>{{ 'Time' | t }}</th><th>{{ 'Action' | t }}</th><th>{{ 'Outcome' | t }}</th><th>{{ 'Actor' | t }}</th><th>{{ 'Target' | t }}</th><th>{{ 'Details' | t }}</th></tr></thead>
               <tbody>
                 @for (e of events.value().items; track e.id) {
                   <tr>
-                    <td style="white-space: nowrap">{{ e.occurredAt | date: 'medium' }}</td>
+                    <td style="white-space: nowrap">{{ e.occurredAt | when: 'medium' }}</td>
                     <td><code>{{ e.action }}</code></td>
                     <td><ip-status-badge [status]="e.outcome" /></td>
                     <td>{{ e.actorType }} <span class="ip-mono ip-muted">{{ e.actorId }}</span></td>
@@ -41,14 +41,14 @@ const PAGE_SIZE = 50;
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="6" class="ip-muted">No events.</td></tr>
+                  <tr><td colspan="6" class="ip-muted">{{ 'No events.' | t }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <ip-paginator [page]="page()" [pageSize]="pageSize" [totalCount]="events.value().totalCount" (pageChange)="page.set($event)" />
         } @else {
-          <p class="ip-muted">Loading…</p>
+          <p class="ip-muted">{{ 'Loading…' | t }}</p>
         }
       </div>
     </div>

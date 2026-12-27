@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ClientWithSecret, ManagementApi } from '@ip/api-client';
-import { Alert, Icon, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { Alert, CodedText, Icon, StatusBadge } from '@ip/design-system';
+import { TranslatePipe, WhenPipe, errorMessage, t } from '@ip/shared';
 import { Action } from '../core/action';
 import { ClientSettingsFields } from './client-settings-fields';
 import { clientSettingsForm, fillClientSettings, toClientSettings } from './client-form';
@@ -15,10 +14,10 @@ import { NamedItem, NamedItems } from './named-items';
 
 @Component({
   selector: 'ip-client',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, Icon, StatusBadge, ClientSettingsFields, SecretNotice, NamedItems],
+  imports: [ReactiveFormsModule, RouterLink, Alert, Icon, StatusBadge, ClientSettingsFields, SecretNotice, NamedItems, TranslatePipe, WhenPipe, CodedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="ip-back" routerLink=".."><ip-icon name="back" />All clients</a>
+    <a class="ip-back" routerLink=".."><ip-icon name="back" />{{ 'All clients' | t }}</a>
     @if (client.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (client.hasValue()) {
@@ -27,16 +26,16 @@ import { NamedItem, NamedItems } from './named-items';
         <header class="ip-row">
           <h1><code>{{ c.clientId }}</code></h1>
           <ip-status-badge [status]="c.enabled ? 'Enabled' : 'Disabled'" />
-          <span class="ip-badge">{{ c.protocol === 'saml' ? 'SAML' : c.type }}</span>
+          <span class="ip-badge">{{ c.protocol === 'saml' ? 'SAML' : (c.type | t) }}</span>
           <span class="ip-spacer"></span>
           @if (c.type === 'confidential') {
-            <a class="ip-btn" routerLink="authorization">Authorization</a>
-            <button type="button" class="ip-btn" [disabled]="actions.busy()" (click)="rotate()">Rotate secret</button>
+            <a class="ip-btn" routerLink="authorization">{{ 'Authorization' | t }}</a>
+            <button type="button" class="ip-btn" [disabled]="actions.busy()" (click)="rotate()">{{ 'Rotate secret' | t }}</button>
           }
           @if (c.enabled) {
-            <button type="button" class="ip-btn ip-btn-danger" [disabled]="actions.busy()" (click)="setEnabled(false)">Disable</button>
+            <button type="button" class="ip-btn ip-btn-danger" [disabled]="actions.busy()" (click)="setEnabled(false)">{{ 'Disable' | t }}</button>
           } @else {
-            <button type="button" class="ip-btn" [disabled]="actions.busy()" (click)="setEnabled(true)">Enable</button>
+            <button type="button" class="ip-btn" [disabled]="actions.busy()" (click)="setEnabled(true)">{{ 'Enable' | t }}</button>
           }
         </header>
         <ip-alert [message]="actions.error()" />
@@ -45,36 +44,37 @@ import { NamedItem, NamedItems } from './named-items';
         }
         <section class="ip-card">
           <dl class="ip-dl">
-            <dt>ID</dt><dd><code>{{ c.id }}</code></dd>
-            <dt>Created</dt><dd>{{ c.createdAt | date: 'medium' }}</dd>
+            <dt>{{ 'ID' | t }}</dt><dd><code>{{ c.id }}</code></dd>
+            <dt>{{ 'Created' | t }}</dt><dd>{{ c.createdAt | when: 'medium' }}</dd>
             @if (c.protocol === 'saml' && issuer(); as iss) {
-              <dt>IdP metadata</dt><dd><code>{{ iss }}/protocol/saml/descriptor</code></dd>
-              <dt>IdP SSO URL</dt><dd><code>{{ iss }}/protocol/saml</code></dd>
+              <dt>{{ 'IdP metadata' | t }}</dt><dd><code>{{ iss }}/protocol/saml/descriptor</code></dd>
+              <dt>{{ 'IdP SSO URL' | t }}</dt><dd><code>{{ iss }}/protocol/saml</code></dd>
             }
             @if (c.secretRotatedAt) {
-              <dt>Secret rotated</dt><dd>{{ c.secretRotatedAt | date: 'medium' }}</dd>
+              <dt>{{ 'Secret rotated' | t }}</dt><dd>{{ c.secretRotatedAt | when: 'medium' }}</dd>
             }
           </dl>
         </section>
         <form class="ip-card ip-form" (submit)="$event.preventDefault(); save()">
-          <h2>Settings</h2>
+          <h2>{{ 'Settings' | t }}</h2>
           <ip-client-settings-fields [form]="form" [confidential]="confidential()" [saml]="saml()" />
           <ip-alert [message]="saving.error()" />
           <ip-alert kind="success" [message]="saving.success()" />
-          <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">Save</button></div>
+          <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">{{ 'Save' | t }}</button></div>
         </form>
         <section class="ip-stack">
-          <h2>Client roles</h2>
+          <h2>{{ 'Client roles' | t }}</h2>
           <p class="ip-muted" style="margin: 0">
             @if (c.protocol === 'saml') {
-              Assertions for this client carry them in the <code>roles</code> attribute.
+              <ip-coded-text text="Assertions for this client carry them in the {attribute} attribute." [codes]="{ attribute: 'roles' }" />
             } @else {
-              Tokens carry them as <code>resource_access.{{ c.clientId }}.roles</code>.
+              <ip-coded-text text="Tokens carry them as {claim}." [codes]="{ claim: 'resource_access.' + c.clientId + '.roles' }" />
             }
-            To include one in a realm role, open that role on the Roles tab.
+            {{ 'To include one in a realm role, open that role on the Roles tab.' | t }}
           </p>
           <ip-named-items
-            noun="Client role"
+            [nameLabel]="'Client role name' | t"
+            [addLabel]="'Add client role' | t"
             [items]="clientRoles.hasValue() ? clientRoles.value().items : []"
             [busy]="roleActions.busy()"
             [error]="roleActions.error()"
@@ -84,7 +84,7 @@ import { NamedItem, NamedItems } from './named-items';
         </section>
       </div>
     } @else {
-      <p class="ip-muted">Loading…</p>
+      <p class="ip-muted">{{ 'Loading…' | t }}</p>
     }
   `,
 })
@@ -127,7 +127,7 @@ export class ClientPage {
   }
 
   protected save(): void {
-    this.saving.run(this.api.updateClient(this.store.requireRef(), this.clientId(), toClientSettings(this.form, this.saml())), (c) => this.client.set(c), 'Client saved.');
+    this.saving.run(this.api.updateClient(this.store.requireRef(), this.clientId(), toClientSettings(this.form, this.saml())), (c) => this.client.set(c), t('Client saved.'));
   }
 
   protected setEnabled(enabled: boolean): void {
@@ -135,7 +135,7 @@ export class ClientPage {
   }
 
   protected rotate(): void {
-    if (!confirm('Rotate the client secret? The current secret stops working immediately.')) {
+    if (!confirm(t('Rotate the client secret? The current secret stops working immediately.'))) {
       return;
     }
     this.actions.run(this.api.rotateClientSecret(this.store.requireRef(), this.clientId()), (result) => {
@@ -150,7 +150,7 @@ export class ClientPage {
   }
 
   protected removeRole(role: NamedItem): void {
-    if (!confirm(`Delete client role ${role.name}?`)) {
+    if (!confirm(t('Delete client role {name}?', { name: role.name }))) {
       return;
     }
     this.roleActions.run(this.api.deleteRole(this.store.requireRef(), role.id), () => this.clientRoles.reload());

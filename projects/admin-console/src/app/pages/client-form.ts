@@ -1,14 +1,18 @@
 import { NonNullableFormBuilder, Validators } from '@angular/forms';
 import { Client, ClientSettings, SamlNameIdFormat } from '@ip/api-client';
 import { lines } from '../core/action';
+import { msg } from '@ip/shared';
+
+// Client types, shown as words.
+// i18n: 'public', 'confidential'
 
 export const UMA_TICKET_GRANT = 'urn:ietf:params:oauth:grant-type:uma-ticket';
 
 export const NAME_ID_FORMATS: readonly { value: SamlNameIdFormat; label: string }[] = [
-  { value: 'username', label: 'Username' },
-  { value: 'email', label: 'Email address' },
-  { value: 'persistent', label: 'Persistent (user ID)' },
-  { value: 'transient', label: 'Transient (new each sign-in)' },
+  { value: 'username', label: msg('Username') },
+  { value: 'email', label: msg('Email address') },
+  { value: 'persistent', label: msg('Persistent (user ID)') },
+  { value: 'transient', label: msg('Transient (new each sign-in)') },
 ];
 
 export const GRANT_TYPES = ['authorization_code', 'refresh_token', 'client_credentials', UMA_TICKET_GRANT] as const;
@@ -69,7 +73,7 @@ export function toClientSettings(form: ClientSettingsForm, saml = false): Client
     redirectUris: lines(v.redirectUris),
     postLogoutRedirectUris: lines(v.postLogoutRedirectUris),
     allowedOrigins: lines(v.allowedOrigins),
-    allowedScopes: v.allowedScopes.split(/\s+|,/).filter(Boolean),
+    allowedScopes: v.allowedScopes.split(/[\s,،]+/).filter(Boolean),
     audiences: lines(v.audiences),
     allowedGrantTypes: grants,
     userAttributeClaims: lines(v.userAttributeClaims),

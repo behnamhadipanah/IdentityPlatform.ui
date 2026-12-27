@@ -1,22 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { ManagementApi } from '@ip/api-client';
 import { Alert, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, WhenPipe, errorMessage, t } from '@ip/shared';
 import { Action } from '../core/action';
 import { RealmStore } from './realm-store';
 
 @Component({
   selector: 'ip-keys',
-  imports: [DatePipe, Alert, StatusBadge],
+  imports: [Alert, StatusBadge, TranslatePipe, WhenPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ip-stack">
       <div class="ip-row">
-        <p class="ip-muted">The active key signs new tokens. Passive keys stay published so tokens they signed still validate.</p>
+        <p class="ip-muted">{{ 'The active key signs new tokens. Passive keys stay published so tokens they signed still validate.' | t }}</p>
         <span class="ip-spacer"></span>
-        <button type="button" class="ip-btn ip-btn-primary" [disabled]="action.busy()" (click)="rotate()">Rotate signing key</button>
+        <button type="button" class="ip-btn ip-btn-primary" [disabled]="action.busy()" (click)="rotate()">{{ 'Rotate signing key' | t }}</button>
       </div>
       <ip-alert [message]="action.error()" />
       <div class="ip-card">
@@ -25,22 +24,22 @@ import { RealmStore } from './realm-store';
         } @else if (keys.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Key ID</th><th>Algorithm</th><th>Status</th><th>Created</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
+              <thead><tr><th>{{ 'Key ID' | t }}</th><th>{{ 'Algorithm' | t }}</th><th>{{ 'Status' | t }}</th><th>{{ 'Created' | t }}</th><th><span class="ip-visually-hidden">{{ 'Actions' | t }}</span></th></tr></thead>
               <tbody>
                 @for (key of keys.value(); track key.keyId) {
                   <tr>
                     <td><code>{{ key.keyId }}</code></td>
                     <td>{{ key.algorithm }}</td>
                     <td><ip-status-badge [status]="key.status" /></td>
-                    <td>{{ key.createdAt | date: 'medium' }}</td>
+                    <td>{{ key.createdAt | when: 'medium' }}</td>
                     <td class="ip-actions">
                       @if (key.status === 'Passive') {
-                        <button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="action.busy()" (click)="retire(key.keyId)">Retire</button>
+                        <button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="action.busy()" (click)="retire(key.keyId)">{{ 'Retire' | t }}</button>
                       }
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="5" class="ip-muted">No keys yet. One is created when the realm first signs a token.</td></tr>
+                  <tr><td colspan="5" class="ip-muted">{{ 'No keys yet. One is created when the realm first signs a token.' | t }}</td></tr>
                 }
               </tbody>
             </table>
@@ -61,7 +60,7 @@ export class KeysPage {
   }
 
   protected retire(keyId: string): void {
-    if (!confirm('Retire this key? Tokens it signed stop validating.')) {
+    if (!confirm(t('Retire this key? Tokens it signed stop validating.'))) {
       return;
     }
     this.action.run(this.api.retireKey(this.store.requireRef(), keyId), () => this.keys.reload());

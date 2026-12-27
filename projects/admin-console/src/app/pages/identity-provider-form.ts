@@ -1,11 +1,12 @@
 import { BrokerNameIdFormat, ClientAuthMethod, IdentityProvider, IdentityProviderInput, IdentityProviderType, SyncMode } from '@ip/api-client';
+import { msg } from '@ip/shared';
 
 /** NameID formats a SAML identity provider can be asked for. */
 export const BROKER_NAME_ID_FORMATS: readonly { value: BrokerNameIdFormat; label: string }[] = [
-  { value: 'unspecified', label: 'Unspecified: the provider chooses' },
-  { value: 'email', label: 'Email address' },
-  { value: 'persistent', label: 'Persistent: a stable opaque ID' },
-  { value: 'transient', label: 'Transient: changes at every sign-in (needs a principal attribute)' },
+  { value: 'unspecified', label: msg('Unspecified: the provider chooses') },
+  { value: 'email', label: msg('Email address') },
+  { value: 'persistent', label: msg('Persistent: a stable opaque ID') },
+  { value: 'transient', label: msg('Transient: changes at every sign-in (needs a principal attribute)') },
 ];
 
 /** Flat values of the identity provider form. */
@@ -151,7 +152,7 @@ export function toProviderInput(value: ProviderFormValue, creating: boolean): Id
     };
     return input;
   }
-  const scopes = value.scopes.split(/[\s,]+/).filter((s) => s.length > 0);
+  const scopes = value.scopes.split(/[\s,،]+/).filter((s) => s.length > 0);
   input.oidc = {
     issuer: value.issuer.trim(),
     authorizationUrl: value.authorizationUrl.trim(),

@@ -5,3 +5,5 @@ export * from './paginator';
 export * from './icon';
 export * from './brand-mark';
 export * from './app-shell';
+export * from './language-switch';
+export * from './coded-text';
