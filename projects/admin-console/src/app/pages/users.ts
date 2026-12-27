@@ -4,7 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { ManagementApi } from '@ip/api-client';
 import { Alert, Paginator, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { RealmStore } from './realm-store';
 
@@ -12,31 +12,31 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'ip-users',
-  imports: [ReactiveFormsModule, RouterLink, Alert, Paginator, StatusBadge],
+  imports: [ReactiveFormsModule, RouterLink, Alert, Paginator, StatusBadge, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ip-stack">
       <div class="ip-row">
-        <input class="ip-input" type="search" placeholder="Search username, email or name…" aria-label="Search users" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
+        <input class="ip-input" type="search" [placeholder]="'Search username, email or name…' | t" [attr.aria-label]="'Search users' | t" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
         <span class="ip-spacer"></span>
-        <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">Add user</button>
+        <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">{{ 'Add user' | t }}</button>
       </div>
 
       @if (creating()) {
         <form class="ip-card ip-form" [formGroup]="form" (ngSubmit)="create()">
-          <h2>Add user</h2>
-          <label class="ip-field"><span>Username</span><input formControlName="username" autocomplete="off" /></label>
-          <label class="ip-field"><span>Email</span><input type="email" formControlName="email" autocomplete="off" /></label>
-          <label class="ip-check"><input type="checkbox" formControlName="emailVerified" /> Email is verified</label>
+          <h2>{{ 'Add user' | t }}</h2>
+          <label class="ip-field"><span>{{ 'Username' | t }}</span><input formControlName="username" autocomplete="off" /></label>
+          <label class="ip-field"><span>{{ 'Email' | t }}</span><input type="email" formControlName="email" autocomplete="off" /></label>
+          <label class="ip-check"><input type="checkbox" formControlName="emailVerified" /> {{ 'Email is verified' | t }}</label>
           <div class="ip-grid-2">
-            <label class="ip-field"><span>First name</span><input formControlName="firstName" /></label>
-            <label class="ip-field"><span>Last name</span><input formControlName="lastName" /></label>
+            <label class="ip-field"><span>{{ 'First name' | t }}</span><input formControlName="firstName" /></label>
+            <label class="ip-field"><span>{{ 'Last name' | t }}</span><input formControlName="lastName" /></label>
           </div>
-          <label class="ip-field"><span>Initial password</span><input type="password" formControlName="password" autocomplete="new-password" /><small>Optional. Leave empty to set it later.</small></label>
+          <label class="ip-field"><span>{{ 'Initial password' | t }}</span><input type="password" formControlName="password" autocomplete="new-password" /><small>{{ 'Optional. Leave empty to set it later.' | t }}</small></label>
           <ip-alert [message]="save.error()" />
           <div class="ip-row">
-            <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || save.busy()">Create user</button>
-            <button type="button" class="ip-btn" (click)="creating.set(false)">Cancel</button>
+            <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || save.busy()">{{ 'Create user' | t }}</button>
+            <button type="button" class="ip-btn" (click)="creating.set(false)">{{ 'Cancel' | t }}</button>
           </div>
         </form>
       }
@@ -47,24 +47,24 @@ const PAGE_SIZE = 20;
         } @else if (users.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Username</th><th>Email</th><th>Name</th><th>Status</th></tr></thead>
+              <thead><tr><th>{{ 'Username' | t }}</th><th>{{ 'Email' | t }}</th><th>{{ 'Name' | t }}</th><th>{{ 'Status' | t }}</th></tr></thead>
               <tbody>
                 @for (user of users.value().items; track user.id) {
                   <tr>
                     <td><a [routerLink]="[user.id]">{{ user.username }}</a></td>
-                    <td>{{ user.email ?? '—' }} @if (user.email && !user.emailVerified) { <span class="ip-badge warning">unverified</span> }</td>
+                    <td>{{ user.email ?? '—' }} @if (user.email && !user.emailVerified) { <span class="ip-badge warning">{{ 'unverified' | t }}</span> }</td>
                     <td>{{ [user.firstName, user.lastName].join(' ').trim() || '—' }}</td>
                     <td><ip-status-badge [status]="user.enabled ? 'Enabled' : 'Disabled'" /></td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="4" class="ip-muted">No users found.</td></tr>
+                  <tr><td colspan="4" class="ip-muted">{{ 'No users found.' | t }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <ip-paginator [page]="page()" [pageSize]="pageSize" [totalCount]="users.value().totalCount" (pageChange)="page.set($event)" />
         } @else {
-          <p class="ip-muted">Loading…</p>
+          <p class="ip-muted">{{ 'Loading…' | t }}</p>
         }
       </div>
     </div>

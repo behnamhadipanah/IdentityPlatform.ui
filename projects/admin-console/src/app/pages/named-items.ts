@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { inject } from '@angular/core';
 import { Alert } from '@ip/design-system';
+import { TranslatePipe, WhenPipe } from '@ip/shared';
 
 export interface NamedItem {
   id: string;
@@ -14,30 +14,30 @@ export interface NamedItem {
 /** List + create + delete for simple named realm objects (roles, groups). */
 @Component({
   selector: 'ip-named-items',
-  imports: [ReactiveFormsModule, DatePipe, Alert],
+  imports: [ReactiveFormsModule, Alert, TranslatePipe, WhenPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ip-stack">
       <form class="ip-card ip-row" [formGroup]="form" (ngSubmit)="submit()">
-        <input class="ip-input" style="max-width: 240px" formControlName="name" [placeholder]="noun() + ' name'" [attr.aria-label]="noun() + ' name'" />
-        <input class="ip-input" style="max-width: 360px" formControlName="description" placeholder="Description (optional)" aria-label="Description" />
-        <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || busy()">Add {{ noun().toLowerCase() }}</button>
+        <input class="ip-input" style="max-width: 240px" formControlName="name" [placeholder]="nameLabel()" [attr.aria-label]="nameLabel()" />
+        <input class="ip-input" style="max-width: 360px" formControlName="description" [placeholder]="'Description (optional)' | t" [attr.aria-label]="'Description' | t" />
+        <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || busy()">{{ addLabel() }}</button>
       </form>
       <ip-alert [message]="error()" />
       <div class="ip-card">
         <div class="ip-table-wrap">
           <table class="ip-table">
-            <thead><tr><th>Name</th><th>Description</th><th>Created</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Description' | t }}</th><th>{{ 'Created' | t }}</th><th><span class="ip-visually-hidden">{{ 'Actions' | t }}</span></th></tr></thead>
             <tbody>
               @for (item of items(); track item.id) {
                 <tr>
                   <td><code>{{ item.name }}</code></td>
                   <td>{{ item.description ?? '' }}</td>
-                  <td>{{ item.createdAt | date: 'medium' }}</td>
-                  <td class="ip-actions"><button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="busy()" (click)="remove.emit(item)">Delete</button></td>
+                  <td>{{ item.createdAt | when: 'medium' }}</td>
+                  <td class="ip-actions"><button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="busy()" (click)="remove.emit(item)">{{ 'Delete' | t }}</button></td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="ip-muted">None yet.</td></tr>
+                <tr><td colspan="4" class="ip-muted">{{ 'None yet.' | t }}</td></tr>
               }
             </tbody>
           </table>
@@ -47,7 +47,9 @@ export interface NamedItem {
   `,
 })
 export class NamedItems {
-  readonly noun = input.required<string>();
+  /** Already translated. */
+  readonly nameLabel = input.required<string>();
+  readonly addLabel = input.required<string>();
   readonly items = input.required<NamedItem[]>();
   readonly busy = input(false);
   readonly error = input<string | null>(null);

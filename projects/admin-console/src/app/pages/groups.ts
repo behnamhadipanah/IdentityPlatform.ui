@@ -2,21 +2,22 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ManagementApi } from '@ip/api-client';
 import { Alert } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, errorMessage, t } from '@ip/shared';
 import { Action } from '../core/action';
 import { NamedItem, NamedItems } from './named-items';
 import { RealmStore } from './realm-store';
 
 @Component({
   selector: 'ip-groups',
-  imports: [NamedItems, Alert],
+  imports: [NamedItems, Alert, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (items.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else {
       <ip-named-items
-        noun="Group"
+        [nameLabel]="'Group name' | t"
+        [addLabel]="'Add group' | t"
         [items]="items.hasValue() ? items.value().items : []"
         [busy]="action.busy()"
         [error]="action.error()"
@@ -37,7 +38,7 @@ export class GroupsPage {
   }
 
   protected remove(item: NamedItem): void {
-    if (!confirm(`Delete group ${item.name}?`)) {
+    if (!confirm(t('Delete group {name}?', { name: item.name }))) {
       return;
     }
     this.action.run(this.api.deleteGroup(this.store.requireRef(), item.id), () => this.items.reload());

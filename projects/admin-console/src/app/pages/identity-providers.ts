@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IdentityProvider, ManagementApi } from '@ip/api-client';
 import { Alert, StatusBadge } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, errorMessage, msg, t } from '@ip/shared';
 import { Action } from '../core/action';
 import {
   BROKER_NAME_ID_FORMATS, EMPTY_PROVIDER, formatCertificates, ProviderFormValue, providerFormValue, suggestAlias, toProviderInput,
@@ -15,177 +15,175 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
 /** External OpenID Connect and SAML 2.0 providers users can sign in with (Keycloak's identity providers). */
 @Component({
   selector: 'ip-identity-providers',
-  imports: [ReactiveFormsModule, Alert, StatusBadge],
+  imports: [ReactiveFormsModule, Alert, StatusBadge, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ip-stack">
       <div class="ip-row">
         <p class="ip-muted">
-          Let users sign in with an external OpenID Connect or SAML 2.0 provider. New users are created on their first sign-in and linked to
-          their external account.
+          {{ 'Let users sign in with an external OpenID Connect or SAML 2.0 provider. New users are created on their first sign-in and linked to their external account.' | t }}
         </p>
         <span class="ip-spacer"></span>
-        <button type="button" class="ip-btn ip-btn-primary" (click)="startCreate()">New provider</button>
+        <button type="button" class="ip-btn ip-btn-primary" (click)="startCreate()">{{ 'New provider' | t }}</button>
       </div>
 
       @if (editing() !== null) {
         <form class="ip-card ip-stack" [formGroup]="form" (ngSubmit)="submit()">
-          <h2>{{ editing() === '' ? 'New identity provider' : 'Edit ' + editing() }}</h2>
+          <h2>{{ editing() === '' ? ('New identity provider' | t) : ('Edit {name}' | t: { name: editing()! }) }}</h2>
           <label class="ip-field" style="max-width: 24rem">
-            <span>Protocol</span>
+            <span>{{ 'Protocol' | t }}</span>
             <select formControlName="type" (change)="applyType()">
               <option value="oidc">OpenID Connect</option>
               <option value="saml">SAML 2.0</option>
             </select>
-            @if (editing() !== '') { <small>The protocol cannot change.</small> }
+            @if (editing() !== '') { <small>{{ 'The protocol cannot change.' | t }}</small> }
           </label>
           <div class="ip-grid-2">
             <label class="ip-field">
-              <span>Display name</span><input formControlName="displayName" (input)="onDisplayName()" placeholder="Corporate SSO" />
-              <small>Shown on the sign-in page.</small>
+              <span>{{ 'Display name' | t }}</span><input formControlName="displayName" (input)="onDisplayName()" placeholder="Corporate SSO" />
+              <small>{{ 'Shown on the sign-in page.' | t }}</small>
             </label>
             <label class="ip-field">
-              <span>Alias</span><input formControlName="alias" autocomplete="off" [readonly]="editing() !== ''" />
-              <small>Lowercase letters, digits and '-'. Part of the callback URL, so it cannot change.</small>
+              <span>{{ 'Alias' | t }}</span><input formControlName="alias" autocomplete="off" [readonly]="editing() !== ''" />
+              <small>{{ "Lowercase letters, digits and '-'. Part of the callback URL, so it cannot change." | t }}</small>
             </label>
           </div>
 
           @if (form.controls.type.value === 'oidc') {
           <div class="ip-row" style="align-items: flex-end">
             <label class="ip-field" style="flex: 1">
-              <span>Issuer</span><input formControlName="issuer" type="url" placeholder="https://login.example.com/realms/main" />
+              <span>{{ 'Issuer' | t }}</span><input formControlName="issuer" type="url" placeholder="https://login.example.com/realms/main" />
             </label>
             <button type="button" class="ip-btn" [disabled]="!form.controls.issuer.value || discovering.busy()" (click)="discover()">
-              {{ discovering.busy() ? 'Reading…' : 'Fill from discovery' }}
+              {{ (discovering.busy() ? 'Reading…' : 'Fill from discovery') | t }}
             </button>
           </div>
           <ip-alert [message]="discovering.error()" />
           <div class="ip-grid-2">
-            <label class="ip-field"><span>Authorization URL</span><input formControlName="authorizationUrl" type="url" /></label>
-            <label class="ip-field"><span>Token URL</span><input formControlName="tokenUrl" type="url" /></label>
-            <label class="ip-field"><span>JWKS URL</span><input formControlName="jwksUrl" type="url" /></label>
+            <label class="ip-field"><span>{{ 'Authorization URL' | t }}</span><input formControlName="authorizationUrl" type="url" /></label>
+            <label class="ip-field"><span>{{ 'Token URL' | t }}</span><input formControlName="tokenUrl" type="url" /></label>
+            <label class="ip-field"><span>{{ 'JWKS URL' | t }}</span><input formControlName="jwksUrl" type="url" /></label>
             <label class="ip-field">
-              <span>Userinfo URL</span><input formControlName="userInfoUrl" type="url" />
-              <small>Optional. Read after the token exchange for claims missing from the ID token.</small>
+              <span>{{ 'Userinfo URL' | t }}</span><input formControlName="userInfoUrl" type="url" />
+              <small>{{ 'Optional. Read after the token exchange for claims missing from the ID token.' | t }}</small>
             </label>
           </div>
 
           <div class="ip-grid-2">
-            <label class="ip-field"><span>Client ID</span><input formControlName="clientId" autocomplete="off" /></label>
+            <label class="ip-field"><span>{{ 'Client ID' | t }}</span><input formControlName="clientId" autocomplete="off" /></label>
             <label class="ip-field">
-              <span>Client secret</span><input formControlName="clientSecret" type="password" autocomplete="new-password" />
-              <small>{{ editing() === '' ? 'Stored encrypted and never shown again.' : 'Leave empty to keep the stored secret.' }}</small>
+              <span>{{ 'Client secret' | t }}</span><input formControlName="clientSecret" type="password" autocomplete="new-password" />
+              <small>{{ (editing() === '' ? 'Stored encrypted and never shown again.' : 'Leave empty to keep the stored secret.') | t }}</small>
             </label>
             <label class="ip-field">
-              <span>Client authentication</span>
+              <span>{{ 'Client authentication' | t }}</span>
               <select formControlName="clientAuthMethod">
-                <option value="client_secret_basic">client_secret_basic (Authorization header)</option>
-                <option value="client_secret_post">client_secret_post (form body)</option>
+                <option value="client_secret_basic">{{ 'client_secret_basic (Authorization header)' | t }}</option>
+                <option value="client_secret_post">{{ 'client_secret_post (form body)' | t }}</option>
               </select>
             </label>
             <label class="ip-field">
-              <span>Scopes</span><input formControlName="scopes" />
-              <small>Must include openid.</small>
+              <span>{{ 'Scopes' | t }}</span><input formControlName="scopes" />
+              <small>{{ 'Must include openid.' | t }}</small>
             </label>
             <label class="ip-field">
-              <span>Username claim</span><input formControlName="usernameClaim" />
-              <small>Becomes the username of new users (falls back to the email).</small>
+              <span>{{ 'Username claim' | t }}</span><input formControlName="usernameClaim" />
+              <small>{{ 'Becomes the username of new users (falls back to the email).' | t }}</small>
             </label>
           </div>
           } @else {
           @if (samlInfo(); as sp) {
             <div class="ip-stack" style="gap: var(--ip-space-2)">
-              <strong>Give these to the identity provider</strong>
+              <strong>{{ 'Give these to the identity provider' | t }}</strong>
               @for (item of sp; track item.label) {
                 <div class="ip-row" style="gap: var(--ip-space-1)">
-                  <span class="ip-muted" style="min-width: 12rem">{{ item.label }}</span>
+                  <span class="ip-muted" style="min-width: 12rem">{{ item.label | t }}</span>
                   <code style="word-break: break-all">{{ item.value }}</code>
-                  <button type="button" class="ip-btn ip-btn-sm" (click)="copy(item.value)">{{ copied() === item.value ? 'Copied' : 'Copy' }}</button>
+                  <button type="button" class="ip-btn ip-btn-sm" (click)="copy(item.value)">{{ (copied() === item.value ? 'Copied' : 'Copy') | t }}</button>
                 </div>
               }
             </div>
           } @else {
             <p class="ip-muted">
-              After creating the provider, give its SP metadata URL (or entity ID and assertion consumer service URL) to the identity provider.
+              {{ 'After creating the provider, give its SP metadata URL (or entity ID and assertion consumer service URL) to the identity provider.' | t }}
             </p>
           }
           <div class="ip-row" style="align-items: flex-end">
             <label class="ip-field" style="flex: 1">
-              <span>IdP metadata URL</span><input formControlName="samlMetadataUrl" type="url" placeholder="https://idp.example.com/saml/metadata" />
-              <small>Optional. When set, signing certificates are refreshed from it if a signature stops verifying (key rollover).</small>
+              <span>{{ 'IdP metadata URL' | t }}</span><input formControlName="samlMetadataUrl" type="url" placeholder="https://idp.example.com/saml/metadata" />
+              <small>{{ 'Optional. When set, signing certificates are refreshed from it if a signature stops verifying (key rollover).' | t }}</small>
             </label>
             <button type="button" class="ip-btn" [disabled]="!form.controls.samlMetadataUrl.value || importing.busy()" (click)="importMetadata()">
-              {{ importing.busy() ? 'Reading…' : 'Import from URL' }}
+              {{ (importing.busy() ? 'Reading…' : 'Import from URL') | t }}
             </button>
           </div>
           <details>
-            <summary>Paste the metadata XML instead</summary>
+            <summary>{{ 'Paste the metadata XML instead' | t }}</summary>
             <div class="ip-stack" style="margin-top: var(--ip-space-2)">
-              <label class="ip-field"><span>Metadata XML</span><textarea rows="5" [value]="metadataXml()" (input)="metadataXml.set($any($event.target).value)" placeholder="<EntityDescriptor …>"></textarea></label>
-              <div><button type="button" class="ip-btn" [disabled]="!metadataXml().trim() || importing.busy()" (click)="importMetadata(true)">Import XML</button></div>
+              <label class="ip-field"><span>{{ 'Metadata XML' | t }}</span><textarea rows="5" [value]="metadataXml()" (input)="metadataXml.set($any($event.target).value)" placeholder="<EntityDescriptor …>"></textarea></label>
+              <div><button type="button" class="ip-btn" [disabled]="!metadataXml().trim() || importing.busy()" (click)="importMetadata(true)">{{ 'Import XML' | t }}</button></div>
             </div>
           </details>
           <ip-alert [message]="importing.error()" />
           <div class="ip-grid-2">
-            <label class="ip-field"><span>IdP entity ID</span><input formControlName="samlEntityId" /></label>
-            <label class="ip-field"><span>Single sign-on URL</span><input formControlName="samlSingleSignOnUrl" type="url" /><small>HTTP-Redirect binding.</small></label>
+            <label class="ip-field"><span>{{ 'IdP entity ID' | t }}</span><input formControlName="samlEntityId" /></label>
+            <label class="ip-field"><span>{{ 'Single sign-on URL' | t }}</span><input formControlName="samlSingleSignOnUrl" type="url" /><small>{{ 'HTTP-Redirect binding.' | t }}</small></label>
           </div>
           <label class="ip-field">
-            <span>Signing certificates</span>
+            <span>{{ 'Signing certificates' | t }}</span>
             <textarea formControlName="samlCertificates" rows="6" spellcheck="false" style="font-family: var(--ip-font-mono, monospace); font-size: 0.8rem"></textarea>
-            <small>PEM or base64. Separate several certificates with a blank line; during a key rollover, keep both.</small>
+            <small>{{ 'PEM or base64. Separate several certificates with a blank line; during a key rollover, keep both.' | t }}</small>
           </label>
           <div class="ip-grid-2">
             <label class="ip-field">
-              <span>NameID format</span>
+              <span>{{ 'NameID format' | t }}</span>
               <select formControlName="samlNameIdFormat">
-                @for (f of nameIdFormats; track f.value) { <option [value]="f.value">{{ f.label }}</option> }
+                @for (f of nameIdFormats; track f.value) { <option [value]="f.value">{{ f.label | t }}</option> }
               </select>
             </label>
             <label class="ip-field">
-              <span>Principal attribute</span><input formControlName="samlPrincipalAttribute" placeholder="NameID" />
-              <small>Attribute that identifies the user. Empty uses the NameID.</small>
+              <span>{{ 'Principal attribute' | t }}</span><input formControlName="samlPrincipalAttribute" placeholder="NameID" />
+              <small>{{ 'Attribute that identifies the user. Empty uses the NameID.' | t }}</small>
             </label>
             <label class="ip-field">
-              <span>Username attribute</span><input formControlName="samlUsernameAttribute" placeholder="NameID" />
-              <small>Becomes the username of new users. Empty uses the NameID, then the email.</small>
+              <span>{{ 'Username attribute' | t }}</span><input formControlName="samlUsernameAttribute" placeholder="NameID" />
+              <small>{{ 'Becomes the username of new users. Empty uses the NameID, then the email.' | t }}</small>
             </label>
-            <label class="ip-field"><span>Email attribute</span><input formControlName="samlEmailAttribute" /></label>
-            <label class="ip-field"><span>First name attribute</span><input formControlName="samlFirstNameAttribute" /></label>
-            <label class="ip-field"><span>Last name attribute</span><input formControlName="samlLastNameAttribute" /></label>
+            <label class="ip-field"><span>{{ 'Email attribute' | t }}</span><input formControlName="samlEmailAttribute" /></label>
+            <label class="ip-field"><span>{{ 'First name attribute' | t }}</span><input formControlName="samlFirstNameAttribute" /></label>
+            <label class="ip-field"><span>{{ 'Last name attribute' | t }}</span><input formControlName="samlLastNameAttribute" /></label>
           </div>
-          <label class="ip-check"><input type="checkbox" formControlName="samlWantAssertionsSigned" /> Require signed assertions (a signed response alone is refused)</label>
+          <label class="ip-check"><input type="checkbox" formControlName="samlWantAssertionsSigned" /> {{ 'Require signed assertions (a signed response alone is refused)' | t }}</label>
           }
 
           <div class="ip-grid-2">
             <label class="ip-field">
-              <span>Profile sync</span>
+              <span>{{ 'Profile sync' | t }}</span>
               <select formControlName="syncMode">
-                <option value="import">Import: copy the profile on the first sign-in only</option>
-                <option value="force">Force: update email and names at every sign-in</option>
+                <option value="import">{{ 'Import: copy the profile on the first sign-in only' | t }}</option>
+                <option value="force">{{ 'Force: update email and names at every sign-in' | t }}</option>
               </select>
             </label>
-            <label class="ip-field"><span>Display order</span><input formControlName="displayOrder" type="number" min="0" max="1000" /></label>
+            <label class="ip-field"><span>{{ 'Display order' | t }}</span><input formControlName="displayOrder" type="number" min="0" max="1000" /></label>
           </div>
 
           <div class="ip-stack" style="gap: var(--ip-space-2)">
-            <label class="ip-check"><input type="checkbox" formControlName="enabled" /> Enabled</label>
-            <label class="ip-check"><input type="checkbox" formControlName="hideOnLogin" /> Hide on the sign-in page (reachable with kc_idp_hint)</label>
+            <label class="ip-check"><input type="checkbox" formControlName="enabled" /> {{ 'Enabled' | t }}</label>
+            <label class="ip-check"><input type="checkbox" formControlName="hideOnLogin" /> {{ 'Hide on the sign-in page (reachable with kc_idp_hint)' | t }}</label>
             <label class="ip-check">
-              <input type="checkbox" formControlName="trustEmail" /> Trust emails verified by this provider
+              <input type="checkbox" formControlName="trustEmail" /> {{ 'Trust emails verified by this provider' | t }}
             </label>
             <small class="ip-muted">
-              When trusted, new users get a verified email, and an existing user with the same verified email is linked without
-              signing in again. Only trust providers that verify email ownership.
+              {{ 'When trusted, new users get a verified email, and an existing user with the same verified email is linked without signing in again. Only trust providers that verify email ownership.' | t }}
             </small>
           </div>
 
           <ip-alert [message]="save.error()" />
           <div class="ip-row">
             <button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || save.busy()">
-              {{ editing() === '' ? 'Create' : 'Save' }}
+              {{ (editing() === '' ? 'Create' : 'Save') | t }}
             </button>
-            <button type="button" class="ip-btn" (click)="editing.set(null)">Cancel</button>
+            <button type="button" class="ip-btn" (click)="editing.set(null)">{{ 'Cancel' | t }}</button>
           </div>
         </form>
       }
@@ -195,16 +193,16 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
         @if (providers.error(); as error) {
           <ip-alert [message]="describe(error)" />
         } @else if (providers.hasValue()) {
-          <div class="ip-table-wrap" tabindex="0" role="region" aria-label="Identity providers">
+          <div class="ip-table-wrap" tabindex="0" role="region" [attr.aria-label]="'Identity providers' | t">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>Alias</th><th>Issuer / entity ID</th><th>Callback URL</th><th>Status</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
+              <thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Alias' | t }}</th><th>{{ 'Issuer / entity ID' | t }}</th><th>{{ 'Callback URL' | t }}</th><th>{{ 'Status' | t }}</th><th><span class="ip-visually-hidden">{{ 'Actions' | t }}</span></th></tr></thead>
               <tbody>
                 @for (p of providers.value(); track p.id) {
                   <tr>
                     <td>
                       {{ p.displayName }}
-                      @if (p.hideOnLogin) { <span class="ip-badge">hidden</span> }
-                      @if (p.trustEmail) { <span class="ip-badge">trusts email</span> }
+                      @if (p.hideOnLogin) { <span class="ip-badge">{{ 'hidden' | t }}</span> }
+                      @if (p.trustEmail) { <span class="ip-badge">{{ 'trusts email' | t }}</span> }
                     </td>
                     <td><code>{{ p.alias }}</code></td>
                     <td>
@@ -214,24 +212,23 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
                     <td>
                       <div class="ip-row" style="gap: var(--ip-space-1); flex-wrap: nowrap">
                         <code style="word-break: break-all">{{ p.redirectUri }}</code>
-                        <button type="button" class="ip-btn ip-btn-sm" (click)="copy(p.redirectUri)">{{ copied() === p.redirectUri ? 'Copied' : 'Copy' }}</button>
+                        <button type="button" class="ip-btn ip-btn-sm" (click)="copy(p.redirectUri)">{{ (copied() === p.redirectUri ? 'Copied' : 'Copy') | t }}</button>
                       </div>
                     </td>
                     <td><ip-status-badge [status]="p.enabled ? 'Enabled' : 'Disabled'" /></td>
                     <td class="ip-actions">
-                      <button type="button" class="ip-btn ip-btn-sm" (click)="startEdit(p)">Edit</button>
-                      <button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="action.busy()" (click)="remove(p.alias)">Delete</button>
+                      <button type="button" class="ip-btn ip-btn-sm" (click)="startEdit(p)">{{ 'Edit' | t }}</button>
+                      <button type="button" class="ip-btn ip-btn-sm ip-btn-danger" [disabled]="action.busy()" (click)="remove(p.alias)">{{ 'Delete' | t }}</button>
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="6" class="ip-muted">No identity providers.</td></tr>
+                  <tr><td colspan="6" class="ip-muted">{{ 'No identity providers.' | t }}</td></tr>
                 }
               </tbody>
             </table>
           </div>
           <p class="ip-muted" style="margin-top: var(--ip-space-3)">
-            For OpenID Connect, register the callback URL as a redirect URI of the client at the external provider. For SAML, it is
-            the assertion consumer service URL; the SP metadata shown when editing the provider has it too.
+            {{ 'For OpenID Connect, register the callback URL as a redirect URI of the client at the external provider. For SAML, it is the assertion consumer service URL; the SP metadata shown when editing the provider has it too.' | t }}
           </p>
         }
       </div>
@@ -318,9 +315,9 @@ export class IdentityProvidersPage {
     this.samlInfo.set(
       sp
         ? [
-            { label: 'SP entity ID', value: sp.serviceProviderEntityId },
-            { label: 'Assertion consumer service', value: provider.redirectUri },
-            { label: 'SP metadata URL', value: sp.serviceProviderMetadataUrl },
+            { label: msg('SP entity ID'), value: sp.serviceProviderEntityId },
+            { label: msg('Assertion consumer service'), value: provider.redirectUri },
+            { label: msg('SP metadata URL'), value: sp.serviceProviderMetadataUrl },
           ]
         : null,
     );
@@ -387,7 +384,7 @@ export class IdentityProvidersPage {
   }
 
   protected remove(alias: string): void {
-    if (!confirm(`Delete ${alias}? Users lose their link to it, and users without another way to sign in cannot sign in.`)) {
+    if (!confirm(t('Delete {name}? Users lose their link to it, and users without another way to sign in cannot sign in.', { name: alias }))) {
       return;
     }
     this.action.run(this.api.deleteIdentityProvider(this.store.requireRef(), alias), () => {

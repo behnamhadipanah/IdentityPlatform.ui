@@ -31,6 +31,7 @@
             ],
             "styles": [
               "@fontsource-variable/public-sans/index.css",
+              "@fontsource-variable/vazirmatn/index.css",
               "projects/libs/design-system/styles/index.scss",
               "projects/admin-console/src/styles.scss"
             ],
@@ -118,6 +119,7 @@
             ],
             "styles": [
               "@fontsource-variable/public-sans/index.css",
+              "@fontsource-variable/vazirmatn/index.css",
               "projects/libs/design-system/styles/index.scss",
               "projects/account-console/src/styles.scss"
             ],
@@ -205,6 +207,7 @@
             ],
             "styles": [
               "@fontsource-variable/public-sans/index.css",
+              "@fontsource-variable/vazirmatn/index.css",
               "projects/libs/design-system/styles/index.scss",
               "projects/login/src/styles.scss"
             ],

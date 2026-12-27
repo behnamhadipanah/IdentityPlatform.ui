@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { ManagementApi, RealmRef, Role } from '@ip/api-client';
 import { Alert, Icon } from '@ip/design-system';
-import { errorMessage } from '@ip/shared';
+import { TranslatePipe, errorMessage, t } from '@ip/shared';
 import { Action } from '../core/action';
 import { RealmStore } from './realm-store';
 
@@ -27,10 +27,10 @@ export function roleLabel(role: Role): string {
 /** One realm or client role: the roles it includes, the groups that hold it and its direct members. */
 @Component({
   selector: 'ip-role',
-  imports: [RouterLink, Alert, Icon],
+  imports: [RouterLink, Alert, Icon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="ip-back" routerLink=".."><ip-icon name="back" />All roles</a>
+    <a class="ip-back" routerLink=".."><ip-icon name="back" />{{ 'All roles' | t }}</a>
     @if (data.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (data.hasValue()) {
@@ -38,14 +38,14 @@ export function roleLabel(role: Role): string {
       <div class="ip-stack">
         <header class="ip-row">
           <h1><code>{{ label(d.role) }}</code></h1>
-          @if (d.role.clientId) { <span class="ip-badge">client role</span> }
+          @if (d.role.clientId) { <span class="ip-badge">{{ 'client role' | t }}</span> }
           @if (d.role.description) { <span class="ip-muted">{{ d.role.description }}</span> }
         </header>
         <ip-alert [message]="action.error()" />
 
         <section class="ip-card">
-          <h2>Includes</h2>
-          <p class="ip-muted">Holding this role also grants the roles checked here. Loops are refused.</p>
+          <h2>{{ 'Includes' | t }}</h2>
+          <p class="ip-muted">{{ 'Holding this role also grants the roles checked here. Loops are refused.' | t }}</p>
           <div class="ip-stack" style="gap: var(--ip-space-2)">
             @for (other of candidates(); track other.id) {
               <label class="ip-check">
@@ -53,14 +53,14 @@ export function roleLabel(role: Role): string {
                 <code>{{ label(other) }}</code>
               </label>
             } @empty {
-              <p class="ip-muted">No other roles yet.</p>
+              <p class="ip-muted">{{ 'No other roles yet.' | t }}</p>
             }
           </div>
         </section>
 
         <section class="ip-card">
-          <h2>Groups</h2>
-          <p class="ip-muted">Members of these groups hold the role.</p>
+          <h2>{{ 'Groups' | t }}</h2>
+          <p class="ip-muted">{{ 'Members of these groups hold the role.' | t }}</p>
           <div class="ip-stack" style="gap: var(--ip-space-2)">
             @for (group of d.groups; track group.id) {
               <label class="ip-check">
@@ -68,27 +68,27 @@ export function roleLabel(role: Role): string {
                 {{ group.name }}
               </label>
             } @empty {
-              <p class="ip-muted">This realm has no groups.</p>
+              <p class="ip-muted">{{ 'This realm has no groups.' | t }}</p>
             }
           </div>
         </section>
 
         <section class="ip-card">
-          <h2>Direct members</h2>
+          <h2>{{ 'Direct members' | t }}</h2>
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Type</th><th>Member</th></tr></thead>
+              <thead><tr><th>{{ 'Type' | t }}</th><th>{{ 'Member' | t }}</th></tr></thead>
               <tbody>
                 @for (m of d.directMembers; track m.principalType + m.principalId) {
                   <tr>
-                    <td>{{ m.principalType }}</td>
+                    <td>{{ m.principalType | t }}</td>
                     <td>
                       @if (m.principalType === 'user') { <a [routerLink]="['../../users', m.principalId]"><code>{{ m.principalId }}</code></a> }
                       @else { <code>{{ m.principalId }}</code> }
                     </td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="2" class="ip-muted">Assign the role from a user's page, or to a confidential client through the API.</td></tr>
+                  <tr><td colspan="2" class="ip-muted">{{ "Assign the role from a user's page, or to a confidential client through the API." | t }}</td></tr>
                 }
               </tbody>
             </table>
@@ -96,7 +96,7 @@ export function roleLabel(role: Role): string {
         </section>
       </div>
     } @else {
-      <p class="ip-muted">Loading…</p>
+      <p class="ip-muted">{{ 'Loading…' | t }}</p>
     }
   `,
 })
@@ -123,7 +123,7 @@ export class RolePage {
         map(({ all, composites, members, groups }) => {
           const role = all.find((r) => r.id === roleId);
           if (!role) {
-            throw new Error('Role not found.');
+            throw new Error(t('Role not found.'));
           }
           return {
             role,

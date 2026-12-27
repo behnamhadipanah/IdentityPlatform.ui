@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { setLanguage } from '@ip/shared';
 import { FlowPage, navigation } from './flow';
 
 const base = '/tenants/acme/realms/main/protocol/openid-connect';
@@ -120,5 +121,28 @@ describe('FlowPage', () => {
     const fixture = await render('/?client_id=spa');
     http.expectNone(() => true);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('This sign-in link is incomplete');
+  });
+
+  it('asks again in the new language, and keeps it for the next steps', async () => {
+    const fixture = await render('/?tenant=acme&realm=main&client_id=spa');
+    http.expectOne((r) => r.url === `${base}/auth`).flush(login);
+    await fixture.whenStable();
+    (fixture.nativeElement.querySelector('ip-language-switch button') as HTMLButtonElement).click();
+    const again = await vi.waitFor(() => http.expectOne((r) => r.url === `${base}/auth`));
+    expect(again.request.params.get('ui_locales')).toBe('fa');
+    again.flush(login);
+    await setLanguage('en');
+  });
+
+  it('accepts a code typed with Persian digits', async () => {
+    const fixture = await render('/?tenant=acme&realm=main&client_id=spa');
+    http.expectOne((r) => r.url === `${base}/auth`).flush({ step: 'otp', loginTicket: 't', error: null, otp: true, passkey: null });
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const input = root.querySelector<HTMLInputElement>('input[name=otp]')!;
+    input.value = '۱۲۳۴۵۶';
+    input.dispatchEvent(new Event('input'));
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    expect(http.expectOne((r) => r.method === 'POST').request.body).toContain('otp=123456');
   });
 });

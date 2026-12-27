@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { User, UserManager, WebStorageStateStore } from 'oidc-client-ts';
-import { RUNTIME_CONFIG } from '@ip/shared';
+import { RUNTIME_CONFIG, language } from '@ip/shared';
 
 export const CALLBACK_PATH = '/callback';
 
@@ -62,12 +62,12 @@ export class AuthService {
   }
 
   login(returnUrl = window.location.pathname + window.location.search): Promise<void> {
-    return this.manager.signinRedirect({ state: { returnUrl: safeReturnUrl(returnUrl) } satisfies LoginState });
+    return this.manager.signinRedirect({ ui_locales: language(), state: { returnUrl: safeReturnUrl(returnUrl) } satisfies LoginState });
   }
 
   /** Signs the user in again (prompt=login), for changes the API only accepts after a recent sign-in. */
   reauthenticate(returnUrl = window.location.pathname + window.location.search): Promise<void> {
-    return this.manager.signinRedirect({ prompt: 'login', state: { returnUrl: safeReturnUrl(returnUrl) } satisfies LoginState });
+    return this.manager.signinRedirect({ prompt: 'login', ui_locales: language(), state: { returnUrl: safeReturnUrl(returnUrl) } satisfies LoginState });
   }
 
   /** Seconds since the user last entered credentials (auth_time), or null when unknown. */

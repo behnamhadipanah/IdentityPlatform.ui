@@ -19,7 +19,7 @@ import { Engraving } from './engraving';
       min-height: 100dvh;
       background: var(--ip-surface);
     }
-    .form { display: grid; place-items: center; padding: var(--ip-space-6) max(var(--ip-space-5), env(safe-area-inset-left)); }
+    .form { position: relative; display: grid; place-items: center; padding: var(--ip-space-6) max(var(--ip-space-5), env(safe-area-inset-left)); }
     .art { position: relative; overflow: hidden; background: var(--ip-bg); border-inline-start: 1px solid var(--ip-border); }
     ip-engraving { position: absolute; top: 50%; left: 50%; width: max(118vh, 100%); aspect-ratio: 1; transform: translate(-50%, -50%); }
 

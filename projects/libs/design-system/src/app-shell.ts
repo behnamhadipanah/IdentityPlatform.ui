@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { BrandMark } from './brand-mark';
 import { Icon } from './icon';
+import { LanguageSwitch } from './language-switch';
+import { TranslatePipe } from '@ip/shared';
 
 /**
  * Console frame: navigation at the side, page content next to it. On small screens the navigation is a drawer behind a
@@ -8,14 +10,14 @@ import { Icon } from './icon';
  */
 @Component({
   selector: 'ip-app-shell',
-  imports: [BrandMark, Icon],
+  imports: [BrandMark, Icon, LanguageSwitch, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
   template: `
-    <a class="ip-skip-link" href="#content" (click)="skip($event)">Skip to content</a>
+    <a class="ip-skip-link" href="#content" (click)="skip($event)">{{ 'Skip to content' | t }}</a>
     <div class="ip-shell">
       <header class="ip-topbar">
-        <button #menuButton type="button" class="ip-icon-btn" aria-label="Open menu" aria-controls="ip-sidebar" [attr.aria-expanded]="open()" (click)="show()">
+        <button #menuButton type="button" class="ip-icon-btn" [attr.aria-label]="'Open menu' | t" aria-controls="ip-sidebar" [attr.aria-expanded]="open()" (click)="show()">
           <ip-icon name="menu" />
         </button>
         <span class="ip-topbar-title">{{ brand() }}</span>
@@ -27,9 +29,9 @@ import { Icon } from './icon';
         <div class="ip-brand">
           <ip-brand-mark />
           <span translate="no">{{ brand() }}</span>
-          <button #closeButton type="button" class="ip-icon-btn ip-sidebar-close" aria-label="Close menu" (click)="close()"><ip-icon name="close" /></button>
+          <button #closeButton type="button" class="ip-icon-btn ip-sidebar-close" [attr.aria-label]="'Close menu' | t" (click)="close()"><ip-icon name="close" /></button>
         </div>
-        <nav class="ip-nav" [attr.aria-label]="navLabel()"><ng-content select="[ipNav]" /></nav>
+        <nav class="ip-nav" [attr.aria-label]="navLabel() ?? ('Main' | t)"><ng-content select="[ipNav]" /></nav>
         <div class="ip-account">
           <div class="ip-account-name">
             <strong [title]="user()">{{ user() }}</strong>
@@ -37,7 +39,8 @@ import { Icon } from './icon';
               <span>{{ role() }}</span>
             }
           </div>
-          <button type="button" class="ip-nav-link" (click)="signOut.emit()"><ip-icon name="sign-out" />Sign out</button>
+          <ip-language-switch buttonClass="ip-nav-link"><ip-icon name="language" /></ip-language-switch>
+          <button type="button" class="ip-nav-link" (click)="signOut.emit()"><ip-icon name="sign-out" />{{ 'Sign out' | t }}</button>
         </div>
       </aside>
       <main #content id="content" class="ip-content" tabindex="-1" [attr.inert]="open() ? '' : null"><ng-content /></main>
@@ -46,7 +49,7 @@ import { Icon } from './icon';
 })
 export class AppShell {
   readonly brand = input.required<string>();
-  readonly navLabel = input('Main');
+  readonly navLabel = input<string | null>(null);
   readonly user = input('');
   readonly role = input<string | null>(null);
   readonly signOut = output<void>();

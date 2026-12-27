@@ -7,8 +7,9 @@
     "start:account": "ng serve account-console",
     "start:login": "ng serve login",
     "build": "ng build admin-console && ng build account-console && ng build login",
-    "test": "ng test libs --watch=false && ng test admin-console --watch=false && ng test account-console --watch=false && ng test login --watch=false",
-    "format": "prettier --write \"projects/**/*.{ts,html,scss}\""
+    "test": "npm run i18n && ng test libs --watch=false && ng test admin-console --watch=false && ng test account-console --watch=false && ng test login --watch=false",
+    "format": "prettier --write \"projects/**/*.{ts,html,scss}\"",
+    "i18n": "node scripts/check-i18n.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
@@ -20,6 +21,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@fontsource-variable/public-sans": "^6.0.0",
+    "@fontsource-variable/vazirmatn": "^6.0.1",
     "oidc-client-ts": "^3.5.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
