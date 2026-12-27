@@ -7,7 +7,7 @@ import {
   AuthzPermission, AuthzPolicy, AuthzPolicyInput, AuthzResource, DecisionStrategy, EvaluationResponse, ManagementApi, POLICY_TYPES,
   PolicyDefinition, PolicyLogic, PolicyType, RealmRef,
 } from '@ip/api-client';
-import { Alert } from '@ip/design-system';
+import { Alert, Icon } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { describePolicy, describeTarget, list, parseConditions, parseContext, toIso } from './authz-forms';
@@ -19,23 +19,23 @@ type Tab = 'resources' | 'policies' | 'permissions' | 'evaluate';
 /** Authorization services of one resource server (a confidential client): resources, policies, permissions, what-if. */
 @Component({
   selector: 'ip-authorization',
-  imports: [ReactiveFormsModule, RouterLink, Alert],
+  imports: [ReactiveFormsModule, RouterLink, Alert, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .checks { display: flex; flex-wrap: wrap; gap: var(--ip-space-2) var(--ip-space-4); }
-    .granted { color: var(--ip-color-success, #15803d); font-weight: 600; }
-    .denied { color: var(--ip-color-danger, #b91c1c); font-weight: 600; }
+    .granted { color: var(--ip-success); font-weight: 600; }
+    .denied { color: var(--ip-danger); font-weight: 600; }
     .why { font-size: 0.85em; }
   `,
   template: `
-    <p style="margin-bottom: var(--ip-space-3)"><a routerLink="..">← Client</a></p>
+    <a class="ip-back" routerLink=".."><ip-icon name="back" />Client</a>
     @if (data.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (data.hasValue()) {
       @let d = data.value();
       <div class="ip-stack">
         <header class="ip-row">
-          <h2>Authorization · <code>{{ d.clientId }}</code></h2>
+          <h1>Authorization · <code>{{ d.clientId }}</code></h1>
         </header>
         <p class="ip-muted" style="margin: 0">
           Access is denied unless a permission grants it, and every permission that applies must grant. Resource servers can also register
@@ -43,7 +43,7 @@ type Tab = 'resources' | 'policies' | 'permissions' | 'evaluate';
         </p>
         <nav class="ip-tabs" aria-label="Authorization">
           @for (t of tabs; track t.id) {
-            <button type="button" class="ip-tab" [class.active]="tab() === t.id" (click)="selectTab(t.id)">{{ t.label }}</button>
+            <button type="button" class="ip-tab" [class.active]="tab() === t.id" [attr.aria-current]="tab() === t.id ? 'true' : null" (click)="selectTab(t.id)">{{ t.label }}</button>
           }
         </nav>
         <ip-alert [message]="action.error()" />
@@ -62,7 +62,7 @@ type Tab = 'resources' | 'policies' | 'permissions' | 'evaluate';
             </form>
             <div class="ip-card ip-table-wrap">
               <table class="ip-table">
-                <thead><tr><th>Name</th><th>Type</th><th>Scopes</th><th>Owner</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Type</th><th>Scopes</th><th>Owner</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   @for (r of d.resources; track r.id) {
                     <tr>
@@ -149,7 +149,7 @@ type Tab = 'resources' | 'policies' | 'permissions' | 'evaluate';
             </form>
             <div class="ip-card ip-table-wrap">
               <table class="ip-table">
-                <thead><tr><th>Name</th><th>Type</th><th>Checks</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Type</th><th>Checks</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   @for (p of d.policies; track p.id) {
                     <tr>
@@ -197,7 +197,7 @@ type Tab = 'resources' | 'policies' | 'permissions' | 'evaluate';
             </form>
             <div class="ip-card ip-table-wrap">
               <table class="ip-table">
-                <thead><tr><th>Name</th><th>Applies to</th><th>Policies</th><th>Decision</th><th></th></tr></thead>
+                <thead><tr><th>Name</th><th>Applies to</th><th>Policies</th><th>Decision</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   @for (p of d.permissions; track p.id) {
                     <tr>

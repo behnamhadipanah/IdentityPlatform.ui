@@ -16,7 +16,7 @@ const TONES: Record<string, string> = {
 @Component({
   selector: 'ip-status-badge',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<span class="ip-badge" [class]="tone()">{{ status() }}</span>`,
+  template: `<span class="ip-badge ip-status" [class]="tone()">{{ status() }}</span>`,
 })
 export class StatusBadge {
   readonly status = input.required<string>();

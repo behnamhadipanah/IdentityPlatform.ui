@@ -27,7 +27,7 @@ export interface NamedItem {
       <div class="ip-card">
         <div class="ip-table-wrap">
           <table class="ip-table">
-            <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Description</th><th>Created</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               @for (item of items(); track item.id) {
                 <tr>

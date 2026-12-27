@@ -25,7 +25,7 @@ import { RealmStore } from './realm-store';
         } @else if (keys.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Key ID</th><th>Algorithm</th><th>Status</th><th>Created</th><th></th></tr></thead>
+              <thead><tr><th>Key ID</th><th>Algorithm</th><th>Status</th><th>Created</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 @for (key of keys.value(); track key.keyId) {
                   <tr>

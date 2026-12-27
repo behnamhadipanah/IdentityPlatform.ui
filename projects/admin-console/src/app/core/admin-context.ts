@@ -1,4 +1,4 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { CanActivateFn, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -13,6 +13,9 @@ export class AdminContext {
   readonly me = rxResource({ stream: () => this.api.me() });
   readonly isPlatformAdmin = computed(() => (this.me.hasValue() ? this.me.value().platformAdmin : false));
   readonly tenantIds = computed(() => (this.me.hasValue() ? this.me.value().tenants : []));
+
+  /** The realm on screen, set by its layout, so the shell can show the realm's navigation. */
+  readonly realm = signal<{ tenantId: string; realmId: string; name: string } | null>(null);
 
   /** One-off read for guards. */
   load(): Promise<Me> {

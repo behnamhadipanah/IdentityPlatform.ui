@@ -121,7 +121,7 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
           <details>
             <summary>Paste the metadata XML instead</summary>
             <div class="ip-stack" style="margin-top: var(--ip-space-2)">
-              <textarea rows="5" [value]="metadataXml()" (input)="metadataXml.set($any($event.target).value)" placeholder="<EntityDescriptor …>"></textarea>
+              <label class="ip-field"><span>Metadata XML</span><textarea rows="5" [value]="metadataXml()" (input)="metadataXml.set($any($event.target).value)" placeholder="<EntityDescriptor …>"></textarea></label>
               <div><button type="button" class="ip-btn" [disabled]="!metadataXml().trim() || importing.busy()" (click)="importMetadata(true)">Import XML</button></div>
             </div>
           </details>
@@ -195,9 +195,9 @@ const URL_PATTERN = /^https?:\/\/\S+$/;
         @if (providers.error(); as error) {
           <ip-alert [message]="describe(error)" />
         } @else if (providers.hasValue()) {
-          <div class="ip-table-wrap">
+          <div class="ip-table-wrap" tabindex="0" role="region" aria-label="Identity providers">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>Alias</th><th>Issuer / entity ID</th><th>Callback URL</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th>Name</th><th>Alias</th><th>Issuer / entity ID</th><th>Callback URL</th><th>Status</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 @for (p of providers.value(); track p.id) {
                   <tr>

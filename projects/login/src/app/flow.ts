@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { BrandMark, Icon } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { FlowContext, IdentityProviderLink, LoginApi, LoginPage, LoginStep, PasskeyPrompt, readContext, safeLocation } from './login-api';
 import { passkeysSupported, runPasskeyCeremony } from './passkeys';
@@ -33,12 +34,12 @@ export const navigation = {
  */
 @Component({
   selector: 'ip-flow',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [BrandMark, Icon, NgTemplateOutlet, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="ip-card ip-stack ip-login-card">
+    <section class="ip-stack ip-login">
       @if (realmName(); as name) {
-        <p class="ip-muted ip-login-realm">{{ name }}</p>
+        <p class="ip-login-realm"><ip-brand-mark />{{ name }}</p>
       }
       @if (fatal(); as message) {
         <h1>Cannot sign in</h1>
@@ -59,12 +60,12 @@ export const navigation = {
               <button type="submit" class="ip-btn ip-btn-primary" [disabled]="loginForm.invalid || busy()">Sign in</button>
             </form>
             @if (s.passkey && passkeys) {
-              <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey)">{{ s.passkey.label }}</button>
+              <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey)"><ip-icon name="passkey" />{{ s.passkey.label }}</button>
             }
             <ng-container *ngTemplateOutlet="passkeyError" />
             @if (providerLinks(s.identityProviders); as providers) {
               @if (providers.length) {
-                <p class="ip-muted ip-login-or">Or sign in with</p>
+                <p class="ip-login-or">Or sign in with</p>
                 @for (p of providers; track p.alias) {
                   <a class="ip-btn" [href]="p.loginUrl">{{ p.displayName }}</a>
                 }
@@ -95,7 +96,7 @@ export const navigation = {
               <div class="ip-alert danger" role="alert">{{ s.error }}</div>
             }
             @if (s.passkey && passkeys) {
-              <button type="button" class="ip-btn" [class.ip-btn-primary]="!s.otp" [disabled]="busy()" (click)="usePasskey(s.passkey, s.loginTicket)">{{ s.passkey.label }}</button>
+              <button type="button" class="ip-btn" [class.ip-btn-primary]="!s.otp" [disabled]="busy()" (click)="usePasskey(s.passkey, s.loginTicket)"><ip-icon name="passkey" />{{ s.passkey.label }}</button>
             }
             <ng-container *ngTemplateOutlet="passkeyError" />
           }
@@ -112,7 +113,7 @@ export const navigation = {
               <button type="submit" class="ip-btn ip-btn-primary" [disabled]="otpForm.invalid || busy()">Turn on and continue</button>
             </form>
             @if (s.passkey && passkeys) {
-              <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey, s.loginTicket)">{{ s.passkey.label }}</button>
+              <button type="button" class="ip-btn" [disabled]="busy()" (click)="usePasskey(s.passkey, s.loginTicket)"><ip-icon name="passkey" />{{ s.passkey.label }}</button>
             }
             <ng-container *ngTemplateOutlet="passkeyError" />
           }
@@ -186,11 +187,15 @@ export const navigation = {
     </ng-template>
   `,
   styles: `
-    .ip-login-card { width: min(400px, 100%); }
-    .ip-login-realm { margin: 0; font-weight: 600; letter-spacing: 0.02em; }
-    .ip-login-links { font-size: 13px; }
-    .ip-login-or { text-align: center; font-size: 13px; margin: 0; }
-    a.ip-btn { justify-content: center; text-align: center; }
+    :host { display: block; width: min(360px, 100%); }
+    .ip-login { --ip-control-height: 44px; font-size: 15px; }
+    h1 { font-size: 30px; letter-spacing: -0.02em; margin-bottom: var(--ip-space-2); text-wrap: wrap; }
+    .ip-grid-2 { grid-template-columns: 1fr 1fr; }
+    .ip-login-realm { display: flex; align-items: center; gap: 10px; margin-bottom: var(--ip-space-4); font-weight: 600; overflow-wrap: anywhere; }
+    ip-brand-mark { color: var(--ip-primary); }
+    .ip-login-links { font-size: 14px; }
+    .ip-login-or { display: flex; align-items: center; gap: var(--ip-space-3); font-size: 13px; color: var(--ip-text-muted); }
+    .ip-login-or::before, .ip-login-or::after { content: ''; flex: 1; border-top: 1px solid var(--ip-border); }
     .ip-login-qr { align-self: center; background: #fff; border-radius: var(--ip-radius-sm); padding: var(--ip-space-2); }
     .ip-login-secret { user-select: all; word-break: break-all; }
   `,

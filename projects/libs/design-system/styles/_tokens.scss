@@ -1,26 +1,37 @@
 // Design tokens as CSS custom properties so apps can theme at runtime (light + dark).
+// The palette comes from security printing: petrol ink on cool paper, with copper as the second ink (login engraving only).
 :root {
-  --ip-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Vazirmatn', sans-serif;
+  --ip-font: 'Public Sans Variable', 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ip-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --ip-bg: #f6f7f9;
+  --ip-bg: #f1f5f5;
   --ip-surface: #ffffff;
-  --ip-surface-muted: #f0f2f5;
-  --ip-border: #dde1e7;
-  --ip-text: #1b1f24;
-  --ip-text-muted: #5b6573;
-  --ip-primary: #2457c5;
-  --ip-primary-hover: #1d47a3;
+  --ip-surface-muted: #eaf0f0;
+  --ip-border: #d5dfe0;
+  --ip-control-border: #82979b;
+  --ip-text: #10262c;
+  --ip-text-muted: #50666c;
+  --ip-primary: #0d5a6c;
+  --ip-primary-hover: #094453;
   --ip-primary-contrast: #ffffff;
-  --ip-danger: #b42318;
-  --ip-danger-bg: #fef3f2;
-  --ip-success: #067647;
-  --ip-success-bg: #ecfdf3;
-  --ip-warning: #b54708;
-  --ip-warning-bg: #fffaeb;
-  --ip-focus: #2457c5;
+  --ip-danger: #ab2a1d;
+  --ip-danger-bg: #fcefec;
+  --ip-success: #1b6b3a;
+  --ip-success-bg: #e8f5ec;
+  --ip-warning: #8a5200;
+  --ip-warning-bg: #fdf3dd;
+  --ip-focus: #0d7f99;
+  --ip-ink-second: #b0603c;
 
-  --ip-radius: 8px;
+  // The navigation keeps its dark ground in both themes.
+  --ip-nav-bg: #0c2f39;
+  --ip-nav-text: #d3e2e5;
+  --ip-nav-text-muted: #93b0b7;
+  --ip-nav-active: #1b4a57;
+  --ip-nav-border: #20424c;
+  --ip-nav-focus: #7fd0e2;
+
+  --ip-radius: 10px;
   --ip-radius-sm: 6px;
   --ip-space-1: 4px;
   --ip-space-2: 8px;
@@ -28,29 +39,51 @@
   --ip-space-4: 16px;
   --ip-space-5: 24px;
   --ip-space-6: 32px;
-  --ip-shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 10%);
-  --ip-sidebar-width: 248px;
+  --ip-card-padding: 20px;
+  --ip-control-height: 36px;
+  --ip-control-height-sm: 30px;
+  --ip-sidebar-width: 256px;
+  --ip-topbar-height: 56px;
+
+  --ip-z-topbar: 10;
+  --ip-z-backdrop: 20;
+  --ip-z-drawer: 30;
+  --ip-z-skip-link: 40;
 
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ip-bg: #0f1216;
-    --ip-surface: #171b21;
-    --ip-surface-muted: #1e232b;
-    --ip-border: #2c333d;
-    --ip-text: #e6e9ee;
-    --ip-text-muted: #9aa4b2;
-    --ip-primary: #6b9bff;
-    --ip-primary-hover: #8cb2ff;
-    --ip-primary-contrast: #0b1020;
-    --ip-danger: #ff8a80;
-    --ip-danger-bg: #3a1815;
-    --ip-success: #6fdba5;
-    --ip-success-bg: #11291e;
-    --ip-warning: #ffc266;
-    --ip-warning-bg: #33240d;
-    --ip-focus: #8cb2ff;
+    --ip-bg: #0b1518;
+    --ip-surface: #122024;
+    --ip-surface-muted: #1a2c31;
+    --ip-border: #263b41;
+    --ip-control-border: #5b767d;
+    --ip-text: #e2ecee;
+    --ip-text-muted: #9bb1b6;
+    --ip-primary: #74c5d8;
+    --ip-primary-hover: #97d6e5;
+    --ip-primary-contrast: #06252d;
+    --ip-danger: #ff9c8c;
+    --ip-danger-bg: #3a1b17;
+    --ip-success: #7fd6a0;
+    --ip-success-bg: #132e20;
+    --ip-warning: #f3c169;
+    --ip-warning-bg: #33260d;
+    --ip-focus: #7fd0e2;
+    --ip-ink-second: #d98d69;
+
+    --ip-nav-bg: #0a2028;
+    --ip-nav-active: #173c47;
+    --ip-nav-border: #1c363e;
+  }
+}
+
+// Fingers need bigger targets than a mouse pointer.
+@media (pointer: coarse) {
+  :root {
+    --ip-control-height: 44px;
+    --ip-control-height-sm: 40px;
   }
 }

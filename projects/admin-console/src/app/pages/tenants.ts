@@ -38,7 +38,7 @@ const PAGE_SIZE = 20;
       }
 
       @if (context.isPlatformAdmin()) {
-        <input class="ip-input" type="search" placeholder="Search tenants" aria-label="Search tenants" [value]="search()" (input)="onSearch($event)" style="max-width: 320px" />
+        <input class="ip-input" type="search" placeholder="Search tenants…" aria-label="Search tenants" [value]="search()" (input)="onSearch($event)" style="max-width: 320px" />
       }
 
       <div class="ip-card">

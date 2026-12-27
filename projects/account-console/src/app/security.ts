@@ -90,7 +90,7 @@ function matchingPasswords(group: AbstractControl): ValidationErrors | null {
           <p class="ip-muted">Sign in with your fingerprint, face or device PIN instead of a password. You can add a passkey on the sign-in page when you set up two-step verification.</p>
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr></thead>
+              <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 @for (passkey of credentials.value().passkeys; track passkey.id) {
                   <tr>
@@ -117,7 +117,7 @@ function matchingPasswords(group: AbstractControl): ValidationErrors | null {
           <p class="ip-muted">Accounts at other providers you can sign in with. To link one, choose it on the sign-in page and confirm with this account.</p>
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Provider</th><th>Account</th><th>Linked</th><th></th></tr></thead>
+              <thead><tr><th>Provider</th><th>Account</th><th>Linked</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 @for (account of linkedAccounts.value(); track account.alias) {
                   <tr>

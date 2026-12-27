@@ -1,35 +1,36 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
 import { Alert, StatusBadge } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
+import { AdminContext } from '../core/admin-context';
+import { realmSection } from '../core/realm-nav';
 import { RealmStore } from './realm-store';
 
+/** Frame of every realm page: where you are, and the section's title. The sections themselves are in the side navigation. */
 @Component({
   selector: 'ip-realm-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Alert, StatusBadge],
+  imports: [RouterOutlet, RouterLink, Alert, StatusBadge],
   providers: [RealmStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="ip-muted" style="margin-bottom: var(--ip-space-2)" aria-label="Breadcrumb">
-      <a routerLink="/tenants">Tenants</a> /
-      <a [routerLink]="['/tenants', tenantId()]">Tenant</a> /
-      Realm
+    <nav class="ip-breadcrumb" aria-label="Breadcrumb">
+      <a routerLink="/tenants">Tenants</a>
+      <a [routerLink]="['/tenants', tenantId()]">Tenant</a>
+      @if (store.realm.hasValue()) {
+        <span>{{ store.realm.value().displayName }}</span>
+        <ip-status-badge [status]="store.realm.value().status" />
+      } @else {
+        <span>Realm</span>
+      }
     </nav>
     @if (store.realm.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (store.realm.hasValue()) {
-      @let realm = store.realm.value();
-      <header class="ip-row" style="margin-bottom: var(--ip-space-3)">
-        <h1>{{ realm.displayName }}</h1>
-        <ip-status-badge [status]="realm.status" />
-        <span class="ip-spacer"></span>
-        <code class="ip-muted">{{ realm.issuer }}</code>
-      </header>
-      <nav class="ip-tabs" aria-label="Realm">
-        @for (tab of tabs; track tab.path) {
-          <a class="ip-tab" [routerLink]="tab.path" routerLinkActive="active">{{ tab.label }}</a>
-        }
-      </nav>
+      @if (section(); as current) {
+        <header class="ip-page-header"><h1>{{ current.label }}</h1></header>
+      }
       <router-outlet />
     } @else {
       <p class="ip-muted">Loading…</p>
@@ -40,21 +41,30 @@ export class RealmLayout {
   readonly tenantId = input.required<string>();
   readonly realmId = input.required<string>();
   protected readonly store = inject(RealmStore);
-  protected readonly tabs = [
-    { path: 'users', label: 'Users' },
-    { path: 'clients', label: 'Clients' },
-    { path: 'roles', label: 'Roles' },
-    { path: 'groups', label: 'Groups' },
-    { path: 'identity-providers', label: 'Identity providers' },
-    { path: 'provisioning', label: 'Provisioning' },
-    { path: 'keys', label: 'Keys' },
-    { path: 'webhooks', label: 'Webhooks' },
-    { path: 'audit', label: 'Audit' },
-    { path: 'settings', label: 'Settings' },
-  ];
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly childPath = toSignal(
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.route.snapshot.firstChild?.url.map((segment) => segment.path).join('/') ?? ''),
+    ),
+    { initialValue: '' },
+  );
+  /** Set on list pages; detail pages (one user, one client) show their own title. */
+  protected readonly section = computed(() => realmSection(this.childPath()));
 
   constructor() {
     this.store.bind(this.tenantId, this.realmId);
+    const context = inject(AdminContext);
+    effect(() =>
+      context.realm.set({
+        tenantId: this.tenantId(),
+        realmId: this.realmId(),
+        name: this.store.realm.hasValue() ? this.store.realm.value().displayName : 'Realm',
+      }),
+    );
+    inject(DestroyRef).onDestroy(() => context.realm.set(null));
   }
 
   protected describe(error: unknown): string {

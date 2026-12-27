@@ -3,7 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { ManagementApi, RealmRef, Role } from '@ip/api-client';
-import { Alert } from '@ip/design-system';
+import { Alert, Icon } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { RealmStore } from './realm-store';
@@ -27,17 +27,17 @@ export function roleLabel(role: Role): string {
 /** One realm or client role: the roles it includes, the groups that hold it and its direct members. */
 @Component({
   selector: 'ip-role',
-  imports: [RouterLink, Alert],
+  imports: [RouterLink, Alert, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p style="margin-bottom: var(--ip-space-3)"><a routerLink="..">← All roles</a></p>
+    <a class="ip-back" routerLink=".."><ip-icon name="back" />All roles</a>
     @if (data.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (data.hasValue()) {
       @let d = data.value();
       <div class="ip-stack">
         <header class="ip-row">
-          <h2><code>{{ label(d.role) }}</code></h2>
+          <h1><code>{{ label(d.role) }}</code></h1>
           @if (d.role.clientId) { <span class="ip-badge">client role</span> }
           @if (d.role.description) { <span class="ip-muted">{{ d.role.description }}</span> }
         </header>

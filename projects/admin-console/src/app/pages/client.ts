@@ -4,7 +4,7 @@ import { DatePipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ClientWithSecret, ManagementApi } from '@ip/api-client';
-import { Alert, StatusBadge } from '@ip/design-system';
+import { Alert, Icon, StatusBadge } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { ClientSettingsFields } from './client-settings-fields';
@@ -15,17 +15,17 @@ import { NamedItem, NamedItems } from './named-items';
 
 @Component({
   selector: 'ip-client',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, StatusBadge, ClientSettingsFields, SecretNotice, NamedItems],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, Icon, StatusBadge, ClientSettingsFields, SecretNotice, NamedItems],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p style="margin-bottom: var(--ip-space-3)"><a routerLink="..">← All clients</a></p>
+    <a class="ip-back" routerLink=".."><ip-icon name="back" />All clients</a>
     @if (client.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (client.hasValue()) {
       @let c = client.value();
       <div class="ip-stack">
         <header class="ip-row">
-          <h2><code>{{ c.clientId }}</code></h2>
+          <h1><code>{{ c.clientId }}</code></h1>
           <ip-status-badge [status]="c.enabled ? 'Enabled' : 'Disabled'" />
           <span class="ip-badge">{{ c.protocol === 'saml' ? 'SAML' : c.type }}</span>
           <span class="ip-spacer"></span>

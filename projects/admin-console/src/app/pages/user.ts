@@ -5,7 +5,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { ManagementApi, Role, User } from '@ip/api-client';
-import { Alert, StatusBadge } from '@ip/design-system';
+import { Alert, Icon, StatusBadge } from '@ip/design-system';
 import { errorMessage } from '@ip/shared';
 import { Action } from '../core/action';
 import { RealmStore } from './realm-store';
@@ -13,17 +13,17 @@ import { allRoles, roleLabel } from './role';
 
 @Component({
   selector: 'ip-user',
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, StatusBadge],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, Alert, Icon, StatusBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p style="margin-bottom: var(--ip-space-3)"><a routerLink="..">← All users</a></p>
+    <a class="ip-back" routerLink=".."><ip-icon name="back" />All users</a>
     @if (user.error(); as error) {
       <ip-alert [message]="describe(error)" />
     } @else if (user.hasValue()) {
       @let u = user.value();
       <div class="ip-stack">
         <header class="ip-row">
-          <h2>{{ u.username }}</h2>
+          <h1>{{ u.username }}</h1>
           <ip-status-badge [status]="u.enabled ? 'Enabled' : 'Disabled'" />
           <span class="ip-spacer"></span>
           <button type="button" class="ip-btn" [disabled]="account.busy()" (click)="unlock()">Unlock</button>
@@ -37,31 +37,33 @@ import { allRoles, roleLabel } from './role';
         <ip-alert [message]="account.error()" />
         <ip-alert kind="success" [message]="account.success()" />
 
-        <form class="ip-card ip-form" [formGroup]="profile" (ngSubmit)="saveProfile()">
-          <h2>Profile</h2>
-          <dl class="ip-dl">
-            <dt>ID</dt><dd><code>{{ u.id }}</code></dd>
-            <dt>Created</dt><dd>{{ u.createdAt | date: 'medium' }}</dd>
-            <dt>Password</dt><dd>{{ u.hasPassword ? 'Set' : 'Not set' }}</dd>
-          </dl>
-          <label class="ip-field"><span>Email</span><input type="email" formControlName="email" /></label>
-          <label class="ip-check"><input type="checkbox" formControlName="emailVerified" /> Email is verified</label>
-          <div class="ip-grid-2">
-            <label class="ip-field"><span>First name</span><input formControlName="firstName" /></label>
-            <label class="ip-field"><span>Last name</span><input formControlName="lastName" /></label>
-          </div>
-          <ip-alert [message]="profileSave.error()" />
-          <ip-alert kind="success" [message]="profileSave.success()" />
-          <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="profile.invalid || profileSave.busy()">Save profile</button></div>
-        </form>
+        <div class="ip-split">
+          <form class="ip-card ip-form" [formGroup]="profile" (ngSubmit)="saveProfile()">
+            <h2>Profile</h2>
+            <dl class="ip-dl">
+              <dt>ID</dt><dd><code>{{ u.id }}</code></dd>
+              <dt>Created</dt><dd>{{ u.createdAt | date: 'medium' }}</dd>
+              <dt>Password</dt><dd>{{ u.hasPassword ? 'Set' : 'Not set' }}</dd>
+            </dl>
+            <label class="ip-field"><span>Email</span><input type="email" formControlName="email" /></label>
+            <label class="ip-check"><input type="checkbox" formControlName="emailVerified" /> Email is verified</label>
+            <div class="ip-grid-2">
+              <label class="ip-field"><span>First name</span><input formControlName="firstName" /></label>
+              <label class="ip-field"><span>Last name</span><input formControlName="lastName" /></label>
+            </div>
+            <ip-alert [message]="profileSave.error()" />
+            <ip-alert kind="success" [message]="profileSave.success()" />
+            <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="profile.invalid || profileSave.busy()">Save profile</button></div>
+          </form>
 
-        <form class="ip-card ip-form" [formGroup]="password" (ngSubmit)="setPassword()">
-          <h2>Set password</h2>
-          <label class="ip-field"><span>New password</span><input type="password" formControlName="password" autocomplete="new-password" /><small>Must meet the realm's password policy.</small></label>
-          <ip-alert [message]="passwordSave.error()" />
-          <ip-alert kind="success" [message]="passwordSave.success()" />
-          <div class="ip-row"><button type="submit" class="ip-btn" [disabled]="password.invalid || passwordSave.busy()">Set password</button></div>
-        </form>
+          <form class="ip-card ip-form" [formGroup]="password" (ngSubmit)="setPassword()">
+            <h2>Set password</h2>
+            <label class="ip-field"><span>New password</span><input type="password" formControlName="password" autocomplete="new-password" /><small>Must meet the realm's password policy.</small></label>
+            <ip-alert [message]="passwordSave.error()" />
+            <ip-alert kind="success" [message]="passwordSave.success()" />
+            <div class="ip-row"><button type="submit" class="ip-btn" [disabled]="password.invalid || passwordSave.busy()">Set password</button></div>
+          </form>
+        </div>
 
         <section class="ip-card">
           <h2>Roles</h2>
@@ -102,7 +104,7 @@ import { allRoles, roleLabel } from './role';
           @if (sessions.hasValue()) {
             <div class="ip-table-wrap">
               <table class="ip-table">
-                <thead><tr><th>Signed in</th><th>Last seen</th><th>Methods</th><th>Client</th><th>Status</th><th></th></tr></thead>
+                <thead><tr><th>Signed in</th><th>Last seen</th><th>Methods</th><th>Client</th><th>Status</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   @for (s of sessions.value(); track s.id) {
                     <tr>
@@ -137,7 +139,7 @@ import { allRoles, roleLabel } from './role';
           @if (passkeys.hasValue()) {
             <div class="ip-table-wrap">
               <table class="ip-table">
-                <thead><tr><th>Passkey</th><th>Added</th><th>Last used</th><th></th></tr></thead>
+                <thead><tr><th>Passkey</th><th>Added</th><th>Last used</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   @for (p of passkeys.value(); track p.id) {
                     <tr>
@@ -162,7 +164,7 @@ import { allRoles, roleLabel } from './role';
           @if (links.hasValue()) {
             <div class="ip-table-wrap">
               <table class="ip-table">
-                <thead><tr><th>Provider</th><th>External user</th><th>Subject</th><th>Linked</th><th></th></tr></thead>
+                <thead><tr><th>Provider</th><th>External user</th><th>Subject</th><th>Linked</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                 <tbody>
                   @for (l of links.value(); track l.alias) {
                     <tr>
