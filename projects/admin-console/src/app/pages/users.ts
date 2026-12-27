@@ -17,7 +17,7 @@ const PAGE_SIZE = 20;
   template: `
     <div class="ip-stack">
       <div class="ip-row">
-        <input class="ip-input" type="search" placeholder="Search username, email or name" aria-label="Search users" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
+        <input class="ip-input" type="search" placeholder="Search username, email or name…" aria-label="Search users" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
         <span class="ip-spacer"></span>
         <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">Add user</button>
       </div>

@@ -74,7 +74,7 @@ import { RealmStore } from './realm-store';
         } @else if (webhooks.hasValue()) {
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>URL</th><th>Events</th><th>Status</th><th>Created</th><th></th></tr></thead>
+              <thead><tr><th>Name</th><th>URL</th><th>Events</th><th>Status</th><th>Created</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 @for (hook of webhooks.value(); track hook.id) {
                   <tr>

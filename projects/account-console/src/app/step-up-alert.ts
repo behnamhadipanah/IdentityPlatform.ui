@@ -8,6 +8,7 @@ import { Alert } from '@ip/design-system';
   selector: 'ip-action-error',
   imports: [Alert],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.ip-empty]': '!action().error()' },
   template: `
     @if (action().stepUp()) {
       <div class="ip-alert warning ip-row" role="alert">

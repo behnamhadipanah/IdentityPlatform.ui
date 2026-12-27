@@ -94,7 +94,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
             } @else if (admins.hasValue()) {
               <div class="ip-table-wrap">
                 <table class="ip-table">
-                  <thead><tr><th>Username</th><th>Email</th><th>Status</th><th></th></tr></thead>
+                  <thead><tr><th>Username</th><th>Email</th><th>Status</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
                   <tbody>
                     @for (admin of admins.value(); track admin.userId) {
                       <tr>

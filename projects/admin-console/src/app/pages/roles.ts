@@ -29,7 +29,7 @@ import { RealmStore } from './realm-store';
           <p class="ip-muted" style="margin-top: 0">Realm roles go in the <code>roles</code> claim. Client roles are managed on each client.</p>
           <div class="ip-table-wrap">
             <table class="ip-table">
-              <thead><tr><th>Name</th><th>Description</th><th>Created</th><th></th></tr></thead>
+              <thead><tr><th>Name</th><th>Description</th><th>Created</th><th><span class="ip-visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 @for (role of items.hasValue() ? items.value().items : []; track role.id) {
                   <tr>

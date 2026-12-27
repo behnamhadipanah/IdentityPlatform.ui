@@ -23,7 +23,7 @@ const PAGE_SIZE = 50;
         @if (events.error(); as error) {
           <ip-alert [message]="describe(error)" />
         } @else if (events.hasValue()) {
-          <div class="ip-table-wrap">
+          <div class="ip-table-wrap" tabindex="0" role="region" aria-label="Audit events">
             <table class="ip-table">
               <thead><tr><th>Time</th><th>Action</th><th>Outcome</th><th>Actor</th><th>Target</th><th>Details</th></tr></thead>
               <tbody>

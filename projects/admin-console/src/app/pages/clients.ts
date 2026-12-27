@@ -26,7 +26,7 @@ export function validClientId(value: string, protocol: ClientProtocol): boolean 
   template: `
     <div class="ip-stack">
       <div class="ip-row">
-        <input class="ip-input" type="search" placeholder="Search clients" aria-label="Search clients" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
+        <input class="ip-input" type="search" placeholder="Search clients…" aria-label="Search clients" style="max-width: 320px" [value]="search()" (input)="onSearch($event)" />
         <span class="ip-spacer"></span>
         <button type="button" class="ip-btn ip-btn-primary" (click)="creating.set(!creating())">Register client</button>
       </div>

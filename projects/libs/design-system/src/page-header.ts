@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   selector: 'ip-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="ip-row" style="margin-bottom: var(--ip-space-4)">
+    <header class="ip-page-header">
       <div>
         <h1>{{ title() }}</h1>
         @if (subtitle()) {

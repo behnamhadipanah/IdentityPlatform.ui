@@ -38,36 +38,44 @@ const FLAGS: { key: BoolSetting; label: string }[] = [
     @if (store.realm.hasValue()) {
       @let realm = store.realm.value();
       <div class="ip-stack">
-        <form class="ip-card ip-form" [formGroup]="form" (ngSubmit)="save()">
-          <h2>General</h2>
-          <label class="ip-field"><span>Display name</span><input formControlName="displayName" /></label>
-          <dl class="ip-dl">
-            <dt>Issuer</dt><dd><code>{{ realm.issuer }}</code></dd>
-            <dt>Discovery</dt><dd><a [href]="realm.issuer + '/.well-known/openid-configuration'" target="_blank" rel="noopener">openid-configuration</a></dd>
-          </dl>
+        <form class="ip-card" [formGroup]="form" (ngSubmit)="save()">
+          <section class="ip-section">
+            <h2>General</h2>
+            <div class="ip-stack">
+              <label class="ip-field"><span>Display name</span><input formControlName="displayName" /></label>
+              <dl class="ip-dl">
+                <dt>Issuer</dt><dd><code>{{ realm.issuer }}</code></dd>
+                <dt>Discovery</dt><dd><a [href]="realm.issuer + '/.well-known/openid-configuration'" target="_blank" rel="noopener">openid-configuration</a></dd>
+              </dl>
+            </div>
+          </section>
+          <section class="ip-section">
+            <h2>Tokens, sessions and passwords</h2>
+            <div class="ip-grid-2" formGroupName="numbers">
+              @for (n of numbers; track n.key) {
+                <label class="ip-field"><span>{{ n.label }}</span><input type="number" min="0" [formControlName]="n.key" /></label>
+              }
+            </div>
+          </section>
+          <section class="ip-section">
+            <h2>Sign-in options</h2>
+            <div class="ip-stack">
+              <div formGroupName="flags" class="ip-stack" style="gap: var(--ip-space-2)">
+                @for (f of flags; track f.key) {
+                  <label class="ip-check"><input type="checkbox" [formControlName]="f.key" /> {{ f.label }}</label>
+                }
+              </div>
+              <label class="ip-field">
+                <span>Roles that need two-step verification</span>
+                <input formControlName="mfaRequiredRoles" placeholder="admin, finance" />
+                <small>Comma separated realm role names.</small>
+              </label>
 
-          <h2>Tokens, sessions and passwords</h2>
-          <div class="ip-grid-2" formGroupName="numbers">
-            @for (n of numbers; track n.key) {
-              <label class="ip-field"><span>{{ n.label }}</span><input type="number" min="0" [formControlName]="n.key" /></label>
-            }
-          </div>
-
-          <h2>Sign-in options</h2>
-          <div formGroupName="flags" class="ip-stack" style="gap: var(--ip-space-2)">
-            @for (f of flags; track f.key) {
-              <label class="ip-check"><input type="checkbox" [formControlName]="f.key" /> {{ f.label }}</label>
-            }
-          </div>
-          <label class="ip-field">
-            <span>Roles that need two-step verification</span>
-            <input formControlName="mfaRequiredRoles" placeholder="admin, finance" />
-            <small>Comma separated realm role names.</small>
-          </label>
-
-          <ip-alert [message]="saving.error()" />
-          <ip-alert kind="success" [message]="saving.success()" />
-          <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">Save settings</button></div>
+              <ip-alert [message]="saving.error()" />
+              <ip-alert kind="success" [message]="saving.success()" />
+              <div class="ip-row"><button type="submit" class="ip-btn ip-btn-primary" [disabled]="form.invalid || saving.busy()">Save settings</button></div>
+            </div>
+          </section>
         </form>
 
         <section class="ip-card">

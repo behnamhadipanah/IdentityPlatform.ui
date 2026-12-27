@@ -14,7 +14,7 @@ workspace with three independent apps and four shared libraries, as laid out in 
 | `projects/libs/shared` | `@ip/shared` | Runtime config (`config.json`), API error messages, step-up detection, `Action` (busy/error/success state) |
 | `projects/libs/auth-client` | `@ip/auth-client` | OIDC authorization code + PKCE via `oidc-client-ts`, route guard, bearer interceptor that only targets the management and account APIs |
 | `projects/libs/api-client` | `@ip/api-client` | Typed clients for the management API (`/api/v1`) and the realm account API (`{issuer}/account`) |
-| `projects/libs/design-system` | `@ip/design-system` | Design tokens (light/dark), base styles, alert, page header, paginator, status badge |
+| `projects/libs/design-system` | `@ip/design-system` | Design tokens (light/dark), base styles, app shell (side navigation, drawer on phones), icons, brand mark, alert, page header, paginator, status badge |
 
 No secret is ever part of a bundle: the consoles are public clients and use authorization code with PKCE (S256), as the
 API requires for every client. Tokens live in `sessionStorage` and are renewed with the refresh token.
